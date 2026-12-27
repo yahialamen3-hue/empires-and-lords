@@ -148,9 +148,10 @@ const BLD={
    ['plane09','plane09','Helicopter','heli',160,3300,165,16,360,37],
    ['plane04','plane04','Helicopter','heli',270,10800,540,54,480,25],
    ['plane05','plane05','Fighter','fighter',150,6000,300,0,480,45]]}};
-const WHICH=BLD[location.hash.slice(1)]?location.hash.slice(1):document.documentElement.dataset.b;
-const B=BLD[WHICH];document.getElementById('title').textContent=B.title;document.getElementById('lab').textContent=B.lab;
-const UNITS=B.u.map(([key,p,name,cls,str,coins,oil,ore,time,lvl])=>({key,img:`img/${p}.webp`,name,cls,str,coins,oil,ore,time,lvl}));
+let WHICH=BLD[location.hash.slice(1)]?location.hash.slice(1):document.documentElement.dataset.b;
+let B=BLD[WHICH];document.getElementById('title').textContent=B.title;document.getElementById('lab').textContent=B.lab;
+const mk=B=>B.u.map(([key,p,name,cls,str,coins,oil,ore,time,lvl])=>({key,img:`img/${p}.webp`,name,cls,str,coins,oil,ore,time,lvl}));
+let UNITS=B.u.map(([key,p,name,cls,str,coins,oil,ore,time,lvl])=>({key,img:`img/${p}.webp`,name,cls,str,coins,oil,ore,time,lvl}));
 const d=x=>x==null?'—':x;
 // picture size on the card, so soldiers, cannons and tanks look in proportion (1 = fills the picture box)
 const Z={soldier:.78,soldier_blue:.8,soldier_rpg:.68,artillery:1,cannon_kepi:.92,cannon_helmet:.92,tank:.86,olive_tank:.9,blue_tank:.8,ck_heavyart:.95,ck_abrams:.95,ck_mech:.72,ck_rocketart:.9,ck_crusher:.9,ck_talon:.9,ck_bison:.85,ck_griffin:1,ck_sleeper:1,ck_beast:.88,ck_tiger:1,ck_redflag:1,ck_rocketsol:.72,ck_advrocket:.92,ck_broman:1,ck_aslav:1,ck_fox:1,ck_redflagart:.95,ck_superredflag:.9};
@@ -161,7 +162,7 @@ document.getElementById('x').onclick=()=>tell({t:'close'});
 // infantry class = antitank: artillery, carrier, airsupport; artillery: tank, battleship, bomber; tank: antitank, attackship, fighter.
 const GA={infantry:['artillery','carrier','heli'],artillery:['tank','battleship','bomber'],tank:['infantry','gunboat','fighter'],fighter:['artillery','carrier','heli'],heli:['tank','gunboat','bomber'],bomber:['infantry','battleship','fighter']};
 const NM={infantry:'Soldiers',artillery:'Artillery',tank:'Tank',gunboat:'Gunboat',battleship:'Battleship',carrier:'Carrier',fighter:'Fighter',heli:'Helicopter',bomber:'Bomber'};
-const X=[13.53,50.73],Y=[22.6,56.6],PER=4,PAGES=Math.max(1,Math.ceil(UNITS.length/PER));
+const X=[13.53,50.73],Y=[22.6,56.6],PER=4;let PAGES=Math.max(1,Math.ceil(UNITS.length/PER));
 let page=0;
 const C=document.getElementById('cards'),P=document.getElementById('prev'),N=document.getElementById('next');
 const tl=x=>{if(x==null)return '—';const d=Math.floor(x/1440),h=Math.floor(x%1440/60),m=x%60,p=[];if(d)p.push(d+(d>1?' days':' day'));if(h)p.push(h+(h>1?' hrs':' hr'));if(m)p.push(m+' mins');return p.join(', ')};
@@ -183,7 +184,12 @@ let sx=null;C.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passiv
 C.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>40)go(dx<0?1:-1)});
 function pop(el){el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce');setTimeout(()=>el.classList.remove('bounce'),520)}
 function spark(card){const m=document.getElementById('m'),r=card.getBoundingClientRect(),mr=m.getBoundingClientRect();for(let i=0;i<10;i++){const s=document.createElement('i');s.className='sp';const a=i/10*6.28;s.style.left=(r.left-mr.left+r.width/2)+'px';s.style.top=(r.top-mr.top+r.height*.4)+'px';s.style.setProperty('--x',Math.cos(a)*r.width*.55+'px');s.style.setProperty('--y',Math.sin(a)*r.width*.55+'px');m.append(s);setTimeout(()=>s.remove(),650)}}
-let HAVE=null;addEventListener('message',e=>{if(e.data&&e.data.res){HAVE=e.data.res;draw()}});
+let HAVE=null;addEventListener('message',e=>{if(!e.data)return;if(e.data.res)HAVE=e.data.res;
+  // the island keeps this page open and only says which building: the menu switches at once, no page load
+  if(e.data.open&&BLD[e.data.open]&&e.data.open!==WHICH){WHICH=e.data.open;B=BLD[WHICH];UNITS=mk(B);PAGES=Math.max(1,Math.ceil(UNITS.length/PER));document.getElementById('title').textContent=B.title;document.getElementById('lab').textContent=B.lab}
+  if(e.data.open)page=0;if(e.data.res||e.data.open)draw();if(e.data.open)requestAnimationFrame(()=>tell({t:'shown'}))});
+// open every unit picture once now, so paging and switching menus show them at once
+setTimeout(()=>{for(const k in BLD)for(const u of BLD[k].u){const i=new Image();i.src='img/'+u[1]+'.webp';i.decode&&i.decode().catch(()=>{})}},300);
 const short=s=>HAVE&&['coins','oil','ore'].find(k=>(s[k]||0)>(HAVE[k]|0));
 function say(t){let m=document.getElementById('msg');if(!m){m=document.createElement('div');m.id='msg';document.getElementById('m').appendChild(m)}m.textContent=t;m.classList.remove('on');void m.offsetWidth;m.classList.add('on')}
 C.addEventListener('click',e=>{const c=e.target.closest('.card:not(.lk)');if(!c)return;{/* a tap anywhere on an open card picks that unit and starts training */const s0=UNITS.find(q=>q.key===c.dataset.k),k=short(s0);if(k){say('Not enough '+k+': you need '+s0[k]+', you have '+(HAVE[k]|0));pop(c.querySelector('img.s'));return}const s=UNITS.find(q=>q.key===c.dataset.k);setTimeout(()=>tell({t:'select',u:c.dataset.k,tm:s.time,nm:s.name,img:s.img,coins:s.coins||0,oil:s.oil||0,ore:s.ore||0}),380)}pop(c.querySelector('img.s'));c.classList.remove('lift');void c.offsetWidth;c.classList.add('lift');spark(c)});
