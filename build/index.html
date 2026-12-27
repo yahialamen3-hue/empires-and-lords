@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build menu (island)</title>
+<meta name="claude:search" content="A game build menu mock-up in a cartoon isometric style, like a city-building strategy game, over a blurred island. Section tabs run along the top and building cards sit in a grid below; tapping a tab or a building plays a small bounce animation.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:8px;overflow:hidden;background:#3d7f8c linear-gradient(rgba(20,30,40,.25),rgba(20,30,40,.25)),url(img/bg-island.jpg) center/cover no-repeat;font:16px/1.4 Fredoka,system-ui,sans-serif}
+/* #v is the visible frame (the picture cropped to it); #m keeps the old 1152x864 layout and sits inside it, so nothing is wider or taller than the screen */
+#v{position:relative;width:min(100%,calc((100vh - 16px)*1030/784),1100px);aspect-ratio:1030/784;overflow:hidden;background:url(img/frame.webp) center/100% 100%}
+#m{position:absolute;left:-5.922%;top:-4.082%;width:111.845%;aspect-ratio:1152/864;container-type:inline-size;user-select:none;-webkit-tap-highlight-color:transparent}
+.ab{position:absolute}
+#title{left:35%;width:29.5%;top:1.5%;height:10%;display:grid;place-items:center;font-weight:700;font-size:5cqw;color:#fff;text-shadow:.3cqw 0 #94501a,-.3cqw 0 #94501a,0 .3cqw #94501a,0 -.3cqw #94501a,.22cqw .22cqw #94501a,-.22cqw .22cqw #94501a,.22cqw -.22cqw #94501a,-.22cqw -.22cqw #94501a,0 .55cqw 0 #94501a}
+#tabs{left:12%;width:76%;top:14.6%;height:7.6%;display:flex;justify-content:space-between;align-items:center}
+.tab{flex:1;height:100%;display:grid;place-items:center;background:none;border:0;padding:.3cqw;cursor:pointer;position:relative;border-radius:1.2cqw}
+.tab img{width:var(--w);height:auto;filter:drop-shadow(.25cqw .45cqw .25cqw rgba(60,30,0,.45));transition:transform .15s}
+.tab.on::before{content:"";position:absolute;inset:4% 8%;border-radius:1.2cqw;background:radial-gradient(ellipse at center,#fff6d8 30%,#ffe2a0 70%);box-shadow:0 0 0 .25cqw #d9a050 inset}
+.tab img{position:relative}
+.tab:hover img{transform:translateY(-.3cqw)}
+.tab:focus-visible{outline:.3cqw solid #fff}
+#lab{top:22.6%;height:4%;padding:0 1.6cqw;display:grid;place-items:center;background:#fff3d6;border:.25cqw solid #9a5a20;border-radius:1cqw;font-weight:700;font-size:1.9cqw;color:#6e3c14;transform:translateX(-50%);transition:left .25s}
+.card{width:17.2%;height:29.7%;display:flex;flex-direction:column;align-items:center;cursor:pointer;border-radius:1.4cqw}
+.card h3{margin:2.4cqw 0 0;font-size:1.75cqw;font-weight:700;color:#2b1d10;height:2.6cqw}
+.card .pic{flex:1;width:100%;display:grid;place-items:center;position:relative}
+.card .pic::after{content:"";position:absolute;left:50%;top:66%;width:var(--g);height:calc(var(--g)*.5);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(70,40,10,.26),transparent 70%);z-index:0}
+.card img{position:absolute;z-index:1;width:var(--w);left:calc(50% - var(--w)*var(--ax));top:calc(66% - var(--w)*var(--ar)*var(--ay));filter:drop-shadow(.2cqw .4cqw .25cqw rgba(50,25,0,.35))}
+.card .req{width:86%;margin-bottom:1.3cqw;height:4.4cqw;border-radius:.8cqw;background:#dcbf98;display:grid;place-items:center;color:#fff;font-weight:700;font-size:1.35cqw;text-shadow:0 .1cqw 0 #a77b4b}
+.card.empty{cursor:default}
+.bounce{animation:b .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes b{0%{transform:scale(1)}25%{transform:scale(1.12,.88)}55%{transform:scale(.94,1.08) translateY(-6%)}100%{transform:scale(1)}}
+.lift{animation:l .45s ease}
+@keyframes l{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 .4cqw #ffd36a,0 0 2.5cqw .6cqw #ffb84a}}
+.sp{position:absolute;width:1.1cqw;height:1.1cqw;border-radius:50%;background:#ffd84a;pointer-events:none;z-index:3;animation:s .6s ease-out forwards}
+@keyframes s{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+body.in{background:transparent}
+#x{position:absolute;left:94.6%;top:8.4%;width:5%;height:6.6%;border:0;background:none;padding:0;cursor:pointer;border-radius:20%;z-index:4}
+#x:focus-visible{outline:.3cqw solid #fff}
+.arw{position:absolute;top:56.5%;width:5.2%;height:7.4%;border:0;background:none;padding:0;cursor:pointer;z-index:4;border-radius:20%}
+#pl{left:3.7%}#pr{left:91.1%}.arw[hidden]{display:none}.arw:focus-visible{outline:.3cqw solid #fff}
+#pgs{position:absolute;left:0;right:0;bottom:2.2%;text-align:center;font-weight:700;color:#fff;font-size:min(2.2vw,2.8vh);text-shadow:0 1px 2px #6e3c14;pointer-events:none}
+.card.soon{opacity:.7;cursor:default}
+@media (prefers-reduced-motion:reduce){.bounce,.lift,.sp{animation:none}}
+</style></head><body>
+<div id="v"><button id="x" aria-label="Close" hidden></button><button id="pl" class="arw" aria-label="Previous page" hidden></button><button id="pr" class="arw" aria-label="Next page" hidden></button><div id="pgs"></div><div id="m">
+ <div id="title" class="ab">Build</div>
+ <div id="tabs" class="ab"></div>
+ <div id="lab" class="ab">Military</div>
+ <div id="cards"></div>
+</div></div>
+<script>
+{
+const TW={"house": 4.58, "military": 5.59, "farm": 5.45, "gov": 4.79, "energy": 3.1, "power": 5.0, "deco": 5.29, "expand": 5.74, "new": 4.8};
+const tabs=[['house','Houses'],['military','Military'],['farm','Farms'],['gov','Government'],['energy','Energy'],['power','Power ups'],['deco','Decorations'],['expand','Expansion'],['new','New']];
+// every picture drawn at one scale: its footprint (2x2 or 3x3) gets a fixed width, and its footprint centre sits on the same line in every card
+// [key, name, cells, f (picture width in footprint widths), ax, ay (footprint centre in the picture), height/width]
+// [key, name, cells, f, ax, ay, h/w, picture]  (names are placeholders for now)
+const A=(k,n,ay,ar)=>[k,n,2,1,.5,ay,ar,'b-'+k+'.webp'];
+const builds={
+ house:[['house','House',2,.6624,.4034,.6625,.919,'b-house.webp'],A('house1_stone','Stone house',.7061,.8506),A('house2_brick','Brick house',.7034,.843),A('house3_dome','Dome house',.6571,.7291),A('house4_stilt','Stilt house',.637,.6886),A('house5_fence','Fenced house',.5865,.6045),A('house6_tile','Tile-roof house',.6346,.6841)],
+ military:[['garage','Garage',2,.9097,.4866,.6823,.7556],['hangar','Hangar',2,.8174,.4833,.7313,.7806],['shipyard','Shipyard',3,.8294,.5236,.5927,.6972],['checkpoint','Checkpoint',2,.9426,.4986,.659,.725],['dock','Dock',3,1.0,.5,.55,.625,'b-dock.png',1]],
+ farm:[A('farm1_barn','Barn',.6726,.7636),A('market1','Market',.7021,.8392),A('wood1_yard','Wood yard',.6333,.6818),A('wood2_sawmill','Sawmill',.7469,.9877),A('wood3_warehouse','Lumber warehouse',.7233,.9036),A('oil1_pumpjack','Pumpjack',.664,.744),A('oil2_pumphouse','Pump house',.6142,.648),A('oil3_derrick','Oil derrick',.7524,1.0099),A('ore1_crusher','Ore crusher',.6765,.7727),A('ore2_factory','Ore factory',.7633,1.0562),A('ore3_refinery','Ore refinery',.7518,1.0071)],
+ gov:[['palace','Government palace',3,.7673,.5519,.628,.7083,'b-palace.webp']]};
+const FP={2:11.6,3:14}; // footprint width in cqw (card is 17.2)
+const X=[13.7,32.2,50.6,69.1],Y=[27.8,59.6];
+let cur='military';
+const T=document.getElementById('tabs'),C=document.getElementById('cards'),L=document.getElementById('lab');
+T.innerHTML=tabs.map(([k,n])=>`<button class="tab${k===cur?' on':''}" data-k="${k}" aria-label="${n}"><img src="img/t-${k}.png" style="--w:${TW[k]}cqw" alt=""></button>`).join('');
+function place(){const b=T.querySelector('.tab.on'),r=b.getBoundingClientRect(),m=document.getElementById('m').getBoundingClientRect();L.style.left=((r.left+r.width/2-m.left)/m.width*100)+'%'}
+let pg=0;const PG=document.getElementById('pgs');
+function draw(){const all=builds[cur]||[],np=Math.max(1,Math.ceil(all.length/8));pg=Math.min(pg,np-1);const list=all.slice(pg*8,pg*8+8);let h='';for(let i=0;i<8;i++){const b=list[i],s=`left:${X[i%4]}%;top:${Y[i>>2]}%`;h+=b?`<div class="ab card${b[8]?' soon':''}" style="${s}" tabindex="0" data-k="${b[0]}" data-n="${b[1]}"><h3>${b[1]}</h3><div class="pic" style="--g:${FP[b[2]]*.8}cqw"><img src="img/${b[7]||'b-'+b[0]+'.png'}" style="--w:${(b[3]*FP[b[2]]).toFixed(2)}cqw;--ax:${b[4]};--ay:${b[5]};--ar:${b[6]}" alt="${b[1]}"></div><div class="req">${b[8]?'Coming soon':'Tap to build'}</div></div>`:`<div class="ab card empty" style="${s}"></div>`}C.innerHTML=h;
+ document.getElementById('pl').hidden=document.getElementById('pr').hidden=np<2;PG.textContent=np>1?(pg+1)+' / '+np:''}
+function pop(el){el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce')}
+function spark(card){const r=card.getBoundingClientRect(),m=document.getElementById('m').getBoundingClientRect();for(let i=0;i<10;i++){const s=document.createElement('i');s.className='sp';const a=i/10*6.28;s.style.left=(r.left-m.left+r.width/2)+'px';s.style.top=(r.top-m.top+r.height*.5)+'px';s.style.setProperty('--x',Math.cos(a)*r.width*.55+'px');s.style.setProperty('--y',Math.sin(a)*r.width*.55+'px');document.getElementById('m').append(s);setTimeout(()=>s.remove(),650)}}
+T.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;T.querySelector('.on').classList.remove('on');b.classList.add('on');cur=b.dataset.k;pg=0;L.textContent=tabs.find(t=>t[0]===cur)[1];place();pop(b.querySelector('img'));draw()});
+C.addEventListener('click',e=>{const c=e.target.closest('.card:not(.empty)');if(!c)return;pop(c.querySelector('img'));c.classList.remove('lift');void c.offsetWidth;c.classList.add('lift');spark(c);
+ if(parent!==window&&!c.classList.contains('soon')){const k=c.dataset.k,n=c.dataset.n;setTimeout(()=>parent.postMessage({bm:'place',it:k,nm:n},'*'),280)}});
+for(const [id,d] of [['pl',-1],['pr',1]])document.getElementById(id).onclick=e=>{e.stopPropagation();const np=Math.ceil((builds[cur]||[]).length/8);pg=(pg+d+np)%np;draw()};
+C.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
+if(parent!==window){document.body.classList.add('in');const X=document.getElementById('x');X.hidden=false;X.onclick=()=>parent.postMessage({bm:'close'},'*');addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage({bm:'close'},'*')});document.addEventListener('click',e=>{if(e.target===document.body)parent.postMessage({bm:'close'},'*')})}
+draw();new ResizeObserver(place).observe(document.getElementById('m'));
+}
+</script>
+</body></html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-b="checkpoint"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkpoint land units menu</title>
+<meta name="claude:search" content="A game unit menu mock-up in a cartoon isometric style, over a blurred island: a military building's list of land units (soldiers, artillery guns and tanks) in cards laid out like a classic unit shop. Each card has the unit picture, its strength badge, build time, costs in coins, oil and ore, its class and the classes it is great against, and a Select button.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+html.in body{background:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:8px;overflow:hidden;background:#3d7f8c linear-gradient(rgba(20,30,40,.25),rgba(20,30,40,.25)),url(img/bg-island.jpg) center/cover no-repeat;font:16px/1.4 Fredoka,system-ui,sans-serif}
+/* same frame, sizing and card layout as the Hangar menu */
+#v{position:relative;width:min(100%,calc((100vh - 16px)*1030/784),1100px);aspect-ratio:1030/784;overflow:hidden;background:url(img/frame.webp?v=2) center/100% 100%;container-type:inline-size}
+#m{position:absolute;left:-5.922%;top:-4.082%;width:111.845%;aspect-ratio:1152/864;container-type:inline-size;user-select:none;-webkit-tap-highlight-color:transparent}
+.ab{position:absolute}
+#title{left:38.96%;width:22%;top:3.7%;height:10%;display:grid;place-items:center;font-weight:700;font-size:4.6cqw;line-height:1;color:#5a2a08;text-shadow:0 .25cqw 0 rgba(255,255,255,.7)}
+#lab{left:50%;top:16.6%;height:4.4%;width:73%;display:grid;place-items:center;font-weight:700;font-size:1.7cqw;color:#6b3d14;transform:translateX(-50%);white-space:nowrap;text-shadow:0 .1cqw 0 rgba(255,255,255,.7)}
+.card{width:35.8%;height:32.6%;display:grid;grid-template-columns:37% 63%;grid-template-rows:2.9cqw 1fr;cursor:pointer;border-radius:1.1cqw;overflow:hidden;background:#f3ece1;border:.3cqw solid #6b5442;box-shadow:0 .35cqw .7cqw rgba(40,20,0,.4)}
+.card h3{grid-column:1/3;margin:0;display:grid;place-items:center;background:linear-gradient(#6e5848,#55402f);color:#fff;font-size:1.9cqw;font-weight:700;line-height:1;text-shadow:0 .15cqw 0 rgba(0,0,0,.4)}
+.lft{position:relative;display:flex;flex-direction:column;background:#efe7da;border-right:.2cqw solid #cdbba3}
+.card .pic{flex:1;position:relative;background:radial-gradient(circle at 50% 55%,#fff 0,#f6f1ea 60%,#e6dccd 100%)}
+.card .box{position:absolute;inset:calc(6% + 2.4cqw) 3% 13%;display:flex;align-items:center;justify-content:center;z-index:1}
+.card .box::before{content:"";position:absolute;left:50%;bottom:var(--gb,8%);width:var(--gw,calc(var(--z,1)*80%));height:var(--gh,14%);transform:translate(-42%,45%);border-radius:50%;background:radial-gradient(closest-side,rgba(45,25,5,.42),rgba(45,25,5,.18) 60%,rgba(45,25,5,0));z-index:-1;pointer-events:none}
+.card.lk .box::before{filter:grayscale(1)}
+.card img.s{display:block;max-width:100%;max-height:100%;width:auto;height:auto;filter:drop-shadow(.15cqw .6cqw .35cqw rgba(50,25,0,.3));animation:bob 3.6s ease-in-out infinite;animation-delay:var(--d);transform-origin:50% 90%}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-.3cqw) rotate(-.6deg)}}
+.badge{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:2;width:78%;box-sizing:border-box;height:2.15cqw;display:grid;place-items:center;border-radius:.5cqw;overflow:hidden;background:linear-gradient(#fff3a8 0%,#ffe066 46%,#f4bf2a 54%,#e0a418 100%);border:.18cqw solid #b07c0c;box-shadow:inset 0 .2cqw 0 rgba(255,255,255,.6),inset 0 -.15cqw 0 rgba(150,95,5,.35);color:#4a3108;font-size:1.65cqw;font-weight:700}
+.own{position:absolute;right:6%;bottom:4%;z-index:2;font-size:1.25cqw;font-weight:700;color:#c0392b}
+.sel{position:relative;overflow:hidden;margin:.6cqw .8cqw .8cqw;height:3.1cqw;border-radius:.7cqw;display:grid;place-items:center;background:linear-gradient(#cdf28f 0%,#98d455 46%,#68a92f 54%,#4f8d22 100%);border:.2cqw solid #3f6f1a;box-shadow:inset 0 .25cqw 0 rgba(255,255,255,.55),inset 0 -.2cqw 0 rgba(30,70,10,.35),0 .2cqw .3cqw rgba(40,25,10,.3);color:#fff;font-size:1.8cqw;font-weight:700;font-style:italic;text-shadow:0 .15cqw 0 #2f5512}
+.sel::after{content:'';position:absolute;top:-20%;bottom:-20%;left:-40%;width:28%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:gl 3.2s ease-in-out infinite}
+@keyframes gl{0%,55%{left:-40%}85%,100%{left:120%}}
+.rgt{display:flex;flex-direction:column;font-family:'Helvetica Neue',Arial,'Liberation Sans',sans-serif}
+.tm{height:3.2cqw;display:flex;align-items:center;justify-content:flex-end;gap:.45cqw;padding:0 1cqw;font-size:1.35cqw;font-weight:700;color:#3d3027}
+.tm svg{height:1.9cqw;width:1.9cqw;filter:drop-shadow(0 .1cqw .08cqw rgba(70,40,12,.3))}
+.lb{height:2cqw;display:flex;align-items:center;padding:0 .8cqw;background:#d8cbb9;color:#4e4034;font-size:1.15cqw;font-weight:500}
+.lb span:last-child{flex:1;text-align:center}
+.cost{flex:1;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;justify-items:center;font-size:1.25cqw;font-weight:700;color:#3d3027}
+.cost span{display:flex;flex-direction:column;align-items:center;gap:.05cqw}
+.cost img{height:2.4cqw;width:auto;filter:drop-shadow(.1cqw .22cqw .12cqw rgba(70,40,12,.42))}
+.cls{flex:1;display:flex;align-items:center;justify-content:space-around;padding:0 .4cqw}
+.cls img{height:4.3cqw;width:4.3cqw}
+.cls .bar{width:.15cqw;align-self:stretch;margin:.5cqw 0;background:#cdbba3}
+.cls .ga{display:flex;gap:.3cqw}
+.card.lk img.s{filter:grayscale(1) contrast(1.1) drop-shadow(.15cqw .6cqw .35cqw rgba(50,25,0,.3));animation:none}
+.card.lk{cursor:default}
+.lkb{margin:.6cqw .8cqw .8cqw;height:3.1cqw;border-radius:.7cqw;display:flex;align-items:center;justify-content:center;gap:.4cqw;background:linear-gradient(#c9ccd0 0%,#a7abb0 46%,#8e9297 54%,#7b8085 100%);border:.2cqw solid #55595e;box-shadow:inset 0 .25cqw 0 rgba(255,255,255,.5);color:#fff;font-size:1.3cqw;font-weight:700;white-space:nowrap;text-shadow:0 .12cqw 0 rgba(0,0,0,.45)}
+.lkb svg{height:2.1cqw;width:1.75cqw;flex:none}
+.card.lk .rgt img{filter:grayscale(1)}
+
+.mr{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2cqw;padding-bottom:2cqw;color:#c0602a;font-size:1.65cqw;font-weight:700}
+.mr svg{width:3.4cqw;height:4.1cqw;filter:drop-shadow(.1cqw .2cqw .15cqw rgba(0,0,0,.3))}
+.arr{position:absolute;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.arr::after{content:'';position:absolute;inset:-40%}
+.arr.l{left:3.883%;top:57.398%;width:4.757%;height:6.505%}
+.arr.r{left:91.068%;top:57.143%;width:4.951%;height:6.505%}
+.arr img{display:block;width:100%;height:100%;transition:filter .08s}
+.arr:active:not(:disabled) img{filter:brightness(.82) saturate(1.2)}
+.arr:disabled{cursor:default}
+#x{position:absolute;left:95.1%;top:8.6%;width:4.9%;height:6.4%;background:none;border:0;padding:0;cursor:pointer;border-radius:22%}
+#x:active{background:rgba(0,0,0,.18)}
+.sel{cursor:pointer}.sel:active{filter:brightness(.88)}
+#cards{position:absolute;inset:0}
+.bounce{animation:b .5s cubic-bezier(.3,1.6,.5,1)!important}
+@keyframes b{0%{transform:scale(1)}25%{transform:scale(1.12,.88)}55%{transform:scale(.94,1.08) translateY(-6%)}100%{transform:scale(1)}}
+.lift{animation:l .45s ease}
+@keyframes l{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 .4cqw #ffd36a,0 0 2.5cqw .6cqw #ffb84a}}
+.sp{position:absolute;width:1.1cqw;height:1.1cqw;border-radius:50%;background:#ffd84a;pointer-events:none;z-index:3;animation:s .6s ease-out forwards}
+@keyframes s{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.card img.s,.bounce,.lift,.sp,.sel::after{animation:none!important}}
+#msg{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:rgba(60,20,0,.85);color:#fff;font:800 14px/1.2 system-ui,sans-serif;padding:8px 14px;border-radius:10px;opacity:0;pointer-events:none;white-space:nowrap;z-index:9}
+#msg.on{animation:msg 2.6s ease}
+@keyframes msg{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0}}
+.cost .no{color:#d62a1e!important}
+</style></head><body>
+<script>if(window.parent!==window)document.documentElement.classList.add('in')</script>
+<div id="v">
+ <div id="m">
+  <div id="title" class="ab"></div>
+  <div id="lab" class="ab"></div>
+  <div id="cards"></div>
+ </div>
+ <button class="arr l" id="prev" aria-label="Previous page"><img src="img/arr-off-l.png" alt=""></button>
+ <button id="x" aria-label="Close"></button>
+ <button class="arr r" id="next" aria-label="Next page"><img src="img/arr-off-r.png" alt=""></button>
+</div>
+<script>
+{
+// Each building's menu (title = the building's name, placeholder words he can change).
+// Checkpoint: his 3 Dec 23 pictures, numbers from E&A Barracks I tier 1 (numbers only), all unlocked at start.
+// Garage: his Dec 17 units matched by look to the 6 E&A Barracks I slots (numbers only): the older-looking one of each pair
+// is tier 1 (open at start), the other tier 2, locked until level 14 / 17 / 20 like emp (shown last, with the level).
+// [island picture key, picture, name, class key, strength, coins, oil, ore, time in minutes, unlock level]
+const BLD={
+ checkpoint:{title:'Checkpoint',lab:'The Checkpoint trains land units: Soldiers, Artillery and Tanks.',u:[
+   ['ck_soldier','soldier','Soldiers','infantry',90,2000,100,8,120],
+   ['ck_artillery','artillery','Artillery','artillery',120,2400,120,10,180],
+   ['ck_tank','tank','Tank','tank',150,2800,140,12,240],
+   ['ck_rocketsol','ck_rocketsol','Soldiers','infantry',120,3200,160,14,240,33],
+   ['ck_heavyart','ck_heavyart','Artillery','artillery',160,3600,180,16,360,36],
+   ['ck_abrams','ck_abrams','Tank','tank',200,3800,190,18,480,39],
+   ['ck_mech','ck_mech','Soldiers','infantry',150,5000,250,30,480,42],
+   ['ck_rocketart','ck_rocketart','Artillery','artillery',200,7500,375,25,720,43],
+   ['ck_crusher','ck_crusher','Tank','tank',250,10000,500,30,960,44],
+   ['ck_advrocket','ck_advrocket','Artillery','artillery',450,27000,1350,135,1200,59],
+   ['ck_talon','ck_talon','Tank','tank',550,33000,1650,165,1440,62],
+   ['ck_bison','ck_bison','Artillery','artillery',700,84000,4200,420,1440,66],
+   ['ck_griffin','ck_griffin','Tank','tank',750,90000,4500,450,1440,70],
+   ['ck_sleeper','ck_sleeper','Artillery','artillery',950,171000,8550,855,1800,79],
+   ['ck_beast','ck_beast','Tank','tank',1000,180000,9000,900,2160,83],
+   ['ck_broman','ck_broman','Tank','tank',260,10400,520,52,420,'M'],
+   ['ck_fox','ck_fox','Tank','tank',285,11400,570,57,480,'M'],
+   ['ck_tiger','ck_tiger','Tank','tank',320,12800,640,64,600,'M'],
+   ['ck_aslav','ck_aslav','Tank','tank',320,12800,640,64,600,'M'],
+   ['ck_redflag','ck_redflag','Tank','tank',385,15400,770,77,480,'M'],
+   ['ck_redflagart','ck_redflagart','Artillery','artillery',790,94800,4740,474,1440,'M'],
+   ['ck_superredflag','ck_superredflag','Tank','tank',850,102000,5100,510,1500,'M']]},
+ garage:{title:'Garage',lab:'The Garage trains land units: Soldiers, Artillery and Tanks.',u:[
+  ['soldier_blue','soldier_blue','Soldiers','infantry',30,100,0,0,3],
+  ['cannon_kepi','cannon_kepi','Artillery','artillery',40,200,0,0,5],
+  ['olive_tank','olive_tank','Tank','tank',50,400,20,0,7],
+  ['soldier_rpg','soldier_rpg','Soldiers','infantry',60,800,40,2,60,14],
+  ['cannon_helmet','cannon_helmet','Artillery','artillery',80,1000,50,4,90,17],
+  ['blue_tank','blue_tank','Tank','tank',100,1400,70,6,120,20]]},
+ // Hangar: his 25 aircraft pictures with the numbers from his Hangar page (Dec 23); tier 1 open at start like the Garage, the rest locked with their level
+ hangar:{title:'Hangar',lab:'The Hangar trains air units: Fighters, Helicopters and Bombers.',u:[
+   ['plane11','plane11','Fighter','fighter',30,300,15,0,30],
+   ['plane12','plane12','Airship','heli',40,600,30,0,45],
+   ['plane13','plane13','Bomber','bomber',50,900,45,0,60],
+   ['plane03','plane03','Helicopter','heli',60,3000,300,3,120,12],
+   ['plane14','plane14','Fighter','fighter',60,1200,60,2,60,16],
+   ['plane15','plane15','Helicopter','heli',80,1500,75,4,90,19],
+   ['plane16','plane16','Bomber','bomber',100,1800,90,6,120,22],
+   ['plane10','plane10','Fighter','fighter',75,1500,75,0,10,7],
+   ['plane27','plane27','Fighter','fighter',80,1600,80,8,120,10],
+   ['plane07','plane07','Fighter','fighter',100,2000,100,10,150,10],
+   ['plane17','plane17','Bomber','bomber',90,3500,350,4,150,15],
+   ['plane26','plane26','Fighter','fighter',90,2100,105,0,120,27],
+   ['plane08','plane08','Fighter','fighter',160,4800,240,24,240,10],
+   ['plane19','plane19','Fighter','fighter',200,6000,300,30,240,15],
+   ['plane24','plane24','Fighter','fighter',220,6600,330,33,240,15],
+   ['plane06','plane06','Helicopter','heli',150,4500,225,23,360,15],
+   ['plane22','plane22','Bomber','bomber',175,5300,265,27,300,15],
+   ['plane23','plane23','Bomber','bomber',180,5400,270,27,300,15],
+   ['plane25','plane25','Bomber','bomber',200,6000,300,30,120,15],
+   ['plane20','plane20','Helicopter','heli',130,3900,195,20,240,20],
+   ['plane18','plane18','Bomber','bomber',175,5300,265,27,360,20],
+   ['plane21','plane21','Bomber','bomber',200,6000,300,30,360,20],
+   ['plane09','plane09','Helicopter','heli',160,3300,165,16,360,37],
+   ['plane04','plane04','Helicopter','heli',270,10800,540,54,480,25],
+   ['plane05','plane05','Fighter','fighter',150,6000,300,0,480,45]]}};
+const WHICH=BLD[location.hash.slice(1)]?location.hash.slice(1):document.documentElement.dataset.b;
+const B=BLD[WHICH];document.getElementById('title').textContent=B.title;document.getElementById('lab').textContent=B.lab;
+const UNITS=B.u.map(([key,p,name,cls,str,coins,oil,ore,time,lvl])=>({key,img:`img/${p}.webp`,name,cls,str,coins,oil,ore,time,lvl}));
+const d=x=>x==null?'—':x;
+// picture size on the card, so soldiers, cannons and tanks look in proportion (1 = fills the picture box)
+const Z={soldier:.78,soldier_blue:.8,soldier_rpg:.68,artillery:1,cannon_kepi:.92,cannon_helmet:.92,tank:.86,olive_tank:.9,blue_tank:.8,ck_heavyart:.95,ck_abrams:.95,ck_mech:.72,ck_rocketart:.9,ck_crusher:.9,ck_talon:.9,ck_bison:.85,ck_griffin:1,ck_sleeper:1,ck_beast:.88,ck_tiger:1,ck_redflag:1,ck_rocketsol:.72,ck_advrocket:.92,ck_broman:1,ck_aslav:1,ck_fox:1,ck_redflagart:.95,ck_superredflag:.9};
+// inside the island page: the close button and Select talk to the island
+const inIsland=window.parent!==window,tell=m=>{if(inIsland)window.parent.postMessage({menu:1,...m},'*')};
+document.getElementById('x').onclick=()=>tell({t:'close'});
+// E&A combatChain (raisetheempires gamesettings): great against, ordered land, sea, air.
+// infantry class = antitank: artillery, carrier, airsupport; artillery: tank, battleship, bomber; tank: antitank, attackship, fighter.
+const GA={infantry:['artillery','carrier','heli'],artillery:['tank','battleship','bomber'],tank:['infantry','gunboat','fighter'],fighter:['artillery','carrier','heli'],heli:['tank','gunboat','bomber'],bomber:['infantry','battleship','fighter']};
+const NM={infantry:'Soldiers',artillery:'Artillery',tank:'Tank',gunboat:'Gunboat',battleship:'Battleship',carrier:'Carrier',fighter:'Fighter',heli:'Helicopter',bomber:'Bomber'};
+const X=[13.53,50.73],Y=[22.6,56.6],PER=4,PAGES=Math.max(1,Math.ceil(UNITS.length/PER));
+let page=0;
+const C=document.getElementById('cards'),P=document.getElementById('prev'),N=document.getElementById('next');
+const tl=x=>{if(x==null)return '—';const d=Math.floor(x/1440),h=Math.floor(x%1440/60),m=x%60,p=[];if(d)p.push(d+(d>1?' days':' day'));if(h)p.push(h+(h>1?' hrs':' hr'));if(m)p.push(m+' mins');return p.join(', ')};
+const LOCK='<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M11 22V14a9 9 0 0 1 18 0v8" fill="none" stroke="#3a3d41" stroke-width="7.6" stroke-linecap="round"/><path d="M11 22V14a9 9 0 0 1 18 0v8" fill="none" stroke="#c9cdd2" stroke-width="4.2" stroke-linecap="round"/><path d="M13.6 16a6.4 6.4 0 0 1 4-5.6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><rect x="4" y="20" width="32" height="25" rx="5" fill="#8d9298" stroke="#3a3d41" stroke-width="2"/><rect x="6" y="22" width="28" height="10" rx="3.5" fill="#b9bdc3"/><rect x="6" y="38" width="28" height="5" rx="2.5" fill="#6f747a"/><circle cx="20" cy="31" r="3.8" fill="#2c2e31"/><path d="M18.2 32.5h3.6l1.1 6.5h-5.8z" fill="#2c2e31"/></svg>';
+const CLOCK='<svg viewBox="0 0 24 24"><rect x="10" y="1" width="4" height="2.6" rx="1" fill="#4a4038"/><rect x="11.2" y="3" width="1.6" height="2.4" fill="#4a4038"/><path d="M18.3 5.2l1.6-1.6 1.6 1.6-1.6 1.6z" fill="#4a4038"/><circle cx="12" cy="14" r="8.6" fill="#fff" stroke="#4a4038" stroke-width="2.2"/><path d="M12 14V8.6M12 14l3.4 2.2" stroke="#4a4038" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="12" cy="14" r="1.2" fill="#c0392b"/></svg>';
+function draw(){let h='';for(let i=0;i<PER;i++){const s=UNITS[page*PER+i],pos=`left:${X[i%2]}%;top:${Y[i>>1]}%`;if(!s)continue;
+  const lk=!!s.lvl,LKV=lk;
+  h+=`<div class="ab card${lk?' lk':''}" style="${pos}"${lk?` title="${s.lvl==='M'?'Locked':'Locked until level '+s.lvl}"`:` tabindex="0" data-k="${s.key}"`}><h3>${s.name}</h3>
+  <div class="lft"><div class="pic"><div class="badge">${d(s.str)}</div><div class="box" style="--z:${Z[s.img.slice(4,-5)]||1}"><img class="s" src="${s.img}" style="--d:-${(i*.6).toFixed(2)}s;max-width:${(Z[s.img.slice(4,-5)]||1)*100}%;max-height:${(Z[s.img.slice(4,-5)]||1)*100}%" alt="${s.name}"></div><div class="own">0</div></div>${LKV?'':'<div class="sel">Select</div>'}</div>
+  ${LKV?`<div class="rgt mr">${s.lvl==='M'?'Mission Required':'Level '+s.lvl}${LOCK}</div>`:`<div class="rgt"><div class="tm">${tl(s.time)} ${CLOCK}</div><div class="lb"><span>Costs</span></div>
+  <div class="cost"><span${HAVE&&(s.coins||0)>(HAVE.coins|0)?' class="no"':''}><img src="img/i-coin.png" alt="Coins">${d(s.coins)}</span><span${HAVE&&(s.oil||0)>(HAVE.oil|0)?' class="no"':''}><img src="img/i-oil.png" alt="Oil">${d(s.oil)}</span><span${HAVE&&(s.ore||0)>(HAVE.ore|0)?' class="no"':''}><img src="img/i-ore.png" alt="Ore">${d(s.ore)}</span></div>
+  <div class="lb"><span>Class</span><span>Great Against</span></div>
+  <div class="cls"><img src="img/cls/${s.cls}-b2.webp" alt="${NM[s.cls]}"><i class="bar"></i><div class="ga">${GA[s.cls].map(x=>`<img src="img/cls/${x}-r2.webp" alt="${NM[x]}" title="Great against ${NM[x]}">`).join('')}</div></div></div>`}</div>`}
+  C.innerHTML=h;shad();P.disabled=page===0;N.disabled=page===PAGES-1;P.firstChild.src=`img/arr-${page?'on':'off'}-l.png`;N.firstChild.src=`img/arr-${page<PAGES-1?'on':'off'}-r.png`}
+function go(d){const p=page+d;if(p<0||p>=PAGES)return;page=p;draw()}
+document.addEventListener('touchstart',()=>{},{passive:true});
+P.onclick=()=>go(-1);N.onclick=()=>go(1);
+let sx=null;C.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+C.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>40)go(dx<0?1:-1)});
+function pop(el){el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce');setTimeout(()=>el.classList.remove('bounce'),520)}
+function spark(card){const m=document.getElementById('m'),r=card.getBoundingClientRect(),mr=m.getBoundingClientRect();for(let i=0;i<10;i++){const s=document.createElement('i');s.className='sp';const a=i/10*6.28;s.style.left=(r.left-mr.left+r.width/2)+'px';s.style.top=(r.top-mr.top+r.height*.4)+'px';s.style.setProperty('--x',Math.cos(a)*r.width*.55+'px');s.style.setProperty('--y',Math.sin(a)*r.width*.55+'px');m.append(s);setTimeout(()=>s.remove(),650)}}
+let HAVE=null;addEventListener('message',e=>{if(e.data&&e.data.res){HAVE=e.data.res;draw()}});
+const short=s=>HAVE&&['coins','oil','ore'].find(k=>(s[k]||0)>(HAVE[k]|0));
+function say(t){let m=document.getElementById('msg');if(!m){m=document.createElement('div');m.id='msg';document.getElementById('m').appendChild(m)}m.textContent=t;m.classList.remove('on');void m.offsetWidth;m.classList.add('on')}
+C.addEventListener('click',e=>{const c=e.target.closest('.card:not(.lk)');if(!c)return;{/* a tap anywhere on an open card picks that unit and starts training */const s0=UNITS.find(q=>q.key===c.dataset.k),k=short(s0);if(k){say('Not enough '+k+': you need '+s0[k]+', you have '+(HAVE[k]|0));pop(c.querySelector('img.s'));return}const s=UNITS.find(q=>q.key===c.dataset.k);setTimeout(()=>tell({t:'select',u:c.dataset.k,tm:s.time,nm:s.name,img:s.img,coins:s.coins||0,oil:s.oil||0,ore:s.ore||0}),380)}pop(c.querySelector('img.s'));c.classList.remove('lift');void c.offsetWidth;c.classList.add('lift');spark(c)});
+C.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);if(e.key==='Escape')tell({t:'close'})});
+function shad(){C.querySelectorAll('.box').forEach(b=>{const i=b.querySelector('img.s');if(!i||!i.complete||!i.offsetHeight)return;b.style.setProperty('--gb',(b.clientHeight-i.offsetHeight)/2+'px');b.style.setProperty('--gw',i.offsetWidth*.85+'px');b.style.setProperty('--gh',Math.max(i.offsetHeight*.16,b.clientHeight*.08)+'px')})}
+C.addEventListener('load',e=>{if(e.target.matches&&e.target.matches('img.s'))shad()},true);addEventListener('resize',shad);
+draw();
+}
+</script>
+</body></html>
