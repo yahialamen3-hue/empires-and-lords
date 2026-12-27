@@ -41,6 +41,15 @@ body.in{background:transparent}
 #pl{left:3.7%}#pr{left:91.1%}.arw[hidden]{display:none}.arw:focus-visible{outline:.3cqw solid #fff}
 #pgs{position:absolute;left:0;right:0;bottom:2.2%;text-align:center;font-weight:700;color:#fff;font-size:min(2.2vw,2.8vh);text-shadow:0 1px 2px #6e3c14;pointer-events:none}
 .card.soon{opacity:.7;cursor:default}
+.card .req.no{background:#d9534f;text-shadow:0 .1cqw 0 #8e2a26}
+.card .req.ok{background:#4caf50;text-shadow:0 .1cqw 0 #2a6e2d}
+.card .have{font-size:1.25cqw;font-weight:700;color:#7a4a1c;margin:-.6cqw 0 .6cqw}
+.card .pic img.ex{width:9cqw;left:calc(50% - 4.5cqw);top:calc(50% - 4.5cqw)}
+#note{left:12%;right:12%;top:44%;text-align:center;font-weight:700;font-size:2.2cqw;color:#6e3c14}
+#msg{position:absolute;left:50%;top:91%;transform:translateX(-50%);background:rgba(60,25,0,.85);color:#fff;font-weight:700;font-size:1.7cqw;padding:.7cqw 1.6cqw;border-radius:1cqw;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
+#msg.on{opacity:1}
+.shake{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-4%)}40%,80%{transform:translateX(4%)}}
 @media (prefers-reduced-motion:reduce){.bounce,.lift,.sp{animation:none}}
 </style></head><body>
 <div id="v"><button id="x" aria-label="Close" hidden></button><button id="pl" class="arw" aria-label="Previous page" hidden></button><button id="pr" class="arw" aria-label="Next page" hidden></button><div id="pgs"></div><div id="m">
@@ -69,16 +78,26 @@ const T=document.getElementById('tabs'),C=document.getElementById('cards'),L=doc
 T.innerHTML=tabs.map(([k,n])=>`<button class="tab${k===cur?' on':''}" data-k="${k}" aria-label="${n}"><img src="img/t-${k}.png" style="--w:${TW[k]}cqw" alt=""></button>`).join('');
 function place(){const b=T.querySelector('.tab.on'),r=b.getBoundingClientRect(),m=document.getElementById('m').getBoundingClientRect();L.style.left=((r.left+r.width/2-m.left)/m.width*100)+'%'}
 let pg=0;const PG=document.getElementById('pgs');
-function draw(){const all=builds[cur]||[],np=Math.max(1,Math.ceil(all.length/8));pg=Math.min(pg,np-1);const list=all.slice(pg*8,pg*8+8);let h='';for(let i=0;i<8;i++){const b=list[i],s=`left:${X[i%4]}%;top:${Y[i>>2]}%`;h+=b?`<div class="ab card${b[8]?' soon':''}" style="${s}" tabindex="0" data-k="${b[0]}" data-n="${b[1]}"><h3>${b[1]}</h3><div class="pic" style="--g:${FP[b[2]]*.8}cqw"><img src="img/${b[7]||'b-'+b[0]+'.png'}" style="--w:${(b[3]*FP[b[2]]).toFixed(2)}cqw;--ax:${b[4]};--ay:${b[5]};--ar:${b[6]}" alt="${b[1]}"></div><div class="req">${b[8]?'Coming soon':'Tap to build'}</div></div>`:`<div class="ab card empty" style="${s}"></div>`}C.innerHTML=h;
+// Expansion (his ask, like emp): the island sends the plot he tapped and how many permits it needs
+let EXP=null;const DOC='<svg viewBox="0 0 24 24" width="1.6cqw" height="1.6cqw" style="vertical-align:-.3cqw;margin-right:.4cqw" aria-hidden="true"><path d="M5 2h10l4 4v16H5z" fill="#fffaf0" stroke="#7a4a1c" stroke-width="1.6"/><path d="M8 8h7M8 11h8M8 14h5" stroke="#7a4a1c" stroke-width="1.4"/><circle cx="15.5" cy="17.5" r="2.6" fill="#e0a21a" stroke="#7a4a1c" stroke-width="1"/></svg>';
+function say(t){let m=document.getElementById('msg');if(!m){m=document.createElement('div');m.id='msg';document.getElementById('m').appendChild(m)}m.textContent=t;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),1800)}
+function drawExp(){let h='';const ok=EXP&&EXP.have>=EXP.need;
+ if(EXP)h=`<div class="ab card" style="left:${X[1]+9.25}%;top:${Y[0]+14}%" tabindex="0" data-x="1"><h3>Land plot</h3><div class="pic"><img class="ex" src="img/t-expand.png" alt=""></div><div class="have">You have ${EXP.have} ${EXP.have===1?'permit':'permits'}</div><div class="req ${ok?'ok':'no'}">${DOC}${EXP.need} permits</div></div>`;
+ else h='<div id="note" class="ab">Tap a dark plot next to your land to open it</div>';
+ C.innerHTML=h;document.getElementById('pl').hidden=document.getElementById('pr').hidden=true;PG.textContent=''}
+function draw(){if(cur==='expand')return drawExp();const all=builds[cur]||[],np=Math.max(1,Math.ceil(all.length/8));pg=Math.min(pg,np-1);const list=all.slice(pg*8,pg*8+8);let h='';for(let i=0;i<8;i++){const b=list[i],s=`left:${X[i%4]}%;top:${Y[i>>2]}%`;h+=b?`<div class="ab card${b[8]?' soon':''}" style="${s}" tabindex="0" data-k="${b[0]}" data-n="${b[1]}"><h3>${b[1]}</h3><div class="pic" style="--g:${FP[b[2]]*.8}cqw"><img src="img/${b[7]||'b-'+b[0]+'.png'}" style="--w:${(b[3]*FP[b[2]]).toFixed(2)}cqw;--ax:${b[4]};--ay:${b[5]};--ar:${b[6]}" alt="${b[1]}"></div><div class="req">${b[8]?'Coming soon':'Tap to build'}</div></div>`:`<div class="ab card empty" style="${s}"></div>`}C.innerHTML=h;
  document.getElementById('pl').hidden=document.getElementById('pr').hidden=np<2;PG.textContent=np>1?(pg+1)+' / '+np:''}
 function pop(el){el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce')}
 function spark(card){const r=card.getBoundingClientRect(),m=document.getElementById('m').getBoundingClientRect();for(let i=0;i<10;i++){const s=document.createElement('i');s.className='sp';const a=i/10*6.28;s.style.left=(r.left-m.left+r.width/2)+'px';s.style.top=(r.top-m.top+r.height*.5)+'px';s.style.setProperty('--x',Math.cos(a)*r.width*.55+'px');s.style.setProperty('--y',Math.sin(a)*r.width*.55+'px');document.getElementById('m').append(s);setTimeout(()=>s.remove(),650)}}
 T.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;T.querySelector('.on').classList.remove('on');b.classList.add('on');cur=b.dataset.k;pg=0;L.textContent=tabs.find(t=>t[0]===cur)[1];place();pop(b.querySelector('img'));draw()});
-C.addEventListener('click',e=>{const c=e.target.closest('.card:not(.empty)');if(!c)return;pop(c.querySelector('img'));c.classList.remove('lift');void c.offsetWidth;c.classList.add('lift');spark(c);
+C.addEventListener('click',e=>{const c=e.target.closest('.card:not(.empty)');if(!c)return;
+ if(c.dataset.x){if(!EXP)return;if(EXP.have<EXP.need){say('Not enough permits: you need '+EXP.need+', you have '+EXP.have);c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return}pop(c.querySelector('img'));spark(c);setTimeout(()=>parent.postMessage({bm:'open',pk:EXP.pk},'*'),280);return}pop(c.querySelector('img'));c.classList.remove('lift');void c.offsetWidth;c.classList.add('lift');spark(c);
  if(parent!==window&&!c.classList.contains('soon')){const k=c.dataset.k,n=c.dataset.n;setTimeout(()=>parent.postMessage({bm:'place',it:k,nm:n},'*'),280)}});
 for(const [id,d] of [['pl',-1],['pr',1]])document.getElementById(id).onclick=e=>{e.stopPropagation();const np=Math.ceil((builds[cur]||[]).length/8);pg=(pg+d+np)%np;draw()};
 C.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 if(parent!==window){document.body.classList.add('in');const X=document.getElementById('x');X.hidden=false;X.onclick=()=>parent.postMessage({bm:'close'},'*');addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage({bm:'close'},'*')});document.addEventListener('click',e=>{if(e.target===document.body)parent.postMessage({bm:'close'},'*')})}
+function tabTo(k){const b=T.querySelector('.tab[data-k="'+k+'"]');if(!b)return;T.querySelector('.on').classList.remove('on');b.classList.add('on');cur=k;pg=0;L.textContent=tabs.find(t=>t[0]===cur)[1];place()}
+addEventListener('message',e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.bm==='expand'){EXP={pk:String(d.pk),need:d.need|0,have:d.have|0};tabTo('expand');draw()}else if(d.bm==='reset'){EXP=null;if(cur==='expand')draw()}});
 draw();new ResizeObserver(place).observe(document.getElementById('m'));
 }
 </script>
