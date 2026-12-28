@@ -57,7 +57,7 @@ body.nt #cv,body.nt #sea{filter:saturate(1.1) contrast(1.4)}
 .fly img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
 .fly b{font:900 19px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:4px #5a3410;paint-order:stroke fill}.fly b.x{-webkit-text-stroke-color:#0f4f80}
 .fly.go b{opacity:0;transition:opacity .2s}
-.bump{animation:bump .35s ease-out}@keyframes bump{50%{filter:brightness(1.7)}}
+.bump{}
 .enm{position:absolute;left:34%;top:78%;font:900 calc(var(--u)*50)/1 system-ui,-apple-system,sans-serif;font-style:normal;color:#ff4a32;-webkit-text-stroke:calc(var(--u)*7) #4a1608;paint-order:stroke fill;pointer-events:none;animation:enm .9s ease-out forwards}@keyframes enm{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,calc(var(--u)*60))}}
 .bb:focus-visible i{outline:2px solid #f2c84b;outline-offset:2px}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14%)}}
@@ -317,6 +317,13 @@ let openTrees=[];
 const CHOP=new Map(),CHIPS=[];let half=new Set();
 const treeAt=o=>{const t=TREES[o[2]===3?o[3]:(o[3]>=3?o[3]:3)]||TREES[3],s=big(o)?2:1,[x,y]=P((o[0]+s/2)/C-.5,(o[1]+s/2)/C-.5),k=t.dw/t.w;return [t,x-t.bx*k,y-t.by*k,k]};
 // trees on open plots: drawn live (sharp at any zoom), mixed with the buildings back to front, so a tree in front of a house covers it
+// clean stump: the bottom of his picture with loose bits of branches and leaves (cut off by the stump line) taken out; trunks stay
+function stumpImg(t,keep){if(t._stk===keep)return t._stc;t._stk=keep;t._stc=null;try{const W=t.w|0,H=Math.max(1,Math.round(t.h*keep)),cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');if(!g||!g.getImageData)return null;
+  g.drawImage(t.img,0,t.h-H,W,H,0,0,W,H);const im=g.getImageData(0,0,W,H),d=im.data,lab=new Int32Array(W*H),sz=[0];let n=0;
+  for(let i=0;i<W*H;i++){if(lab[i]||d[i*4+3]<10)continue;n++;let c=0;const st=[i];lab[i]=n;while(st.length){const j=st.pop();c++;const x=j%W,y=(j/W)|0;for(const q of [x>0?j-1:-1,x<W-1?j+1:-1,y>0?j-W:-1,y<H-1?j+W:-1])if(q>=0&&!lab[q]&&d[q*4+3]>=10){lab[q]=n;st.push(q)}}sz.push(c)}
+  let mx=0;for(let k=1;k<=n;k++)mx=Math.max(mx,sz[k]);for(let i=0;i<W*H;i++){const l=lab[i];if(l&&sz[l]<mx*.15)d[i*4+3]=0}
+  t._cuts=[];{const y=Math.min(1,H-1),mw=Math.max(3,W*.03);let a=-1;for(let x=0;x<=W;x++){const on=x<W&&d[(y*W+x)*4+3]>100;if(on&&a<0)a=x;if(!on&&a>=0){if(x-a>=mw)t._cuts.push([(a+x)/2,x-a]);a=-1}}} // the cut top of each trunk
+  g.putImageData(im,0,0);t._stc=cv}catch(e){t._stc=null}return t._stc}
 function drawTrees(c){const x0v=-tx/sc-60,x1v=(vw-tx)/sc+60,y0v=-ty/sc-60,y1v=(vh-ty)/sc+90,late=[],now=performance.now();
   for(const [o,n] of openTrees){const [x,y]=P(o[0]/C-.5,o[1]/C-.5);if(x<x0v||x>x1v||y<y0v||y>y1v)continue;
     late.push([o[0]+o[1]+(big(o)?2:1),()=>{const [t,x0,y0,k]=treeAt(o);if(!(t.img.complete&&t.img.naturalWidth))return;
@@ -326,8 +333,8 @@ function drawTrees(c){const x0v=-tx/sc-60,x1v=(vw-tx)/sc+60,y0v=-ty/sc-60,y1v=(v
       if(!hf){if(sh||sw){c.save();c.translate(x0+w/2,y0+h);c.rotate(sh*.012+sw);c.drawImage(t.img,-w/2,-h,w,h);c.restore()}else c.drawImage(t.img,x0,y0,w,h)}
       else{// stump / broken pile: only the bottom of his own picture
         const keep=t.st||(rock?.5:.2),sy=t.h*(1-keep);c.save(); // the stump stays still (his words), only chips fly
-        c.drawImage(t.img,0,sy,t.w,t.h*keep,x0,y0+h*(1-keep),w,h*keep);
-        if(!rock){c.fillStyle='#e8c98f';c.beginPath();c.ellipse(x0+t.bx*k,y0+h*(1-keep)+1.2,w*.07,h*.018+.6,0,0,6.283);c.fill()}c.restore()}
+        const si=stumpImg(t,keep);if(si)c.drawImage(si,x0,y0+h*(1-keep),w,h*keep);else c.drawImage(t.img,0,sy,t.w,t.h*keep,x0,y0+h*(1-keep),w,h*keep);
+        if(!rock){c.fillStyle='#e8c98f';const ty=y0+h*(1-keep);if(si&&t._cuts&&t._cuts.length)for(const [cx,rw] of t._cuts){const rx=rw/2*k*.9;c.beginPath();c.ellipse(x0+cx*k,ty+rx*.3,rx,Math.max(.5,rx*.32),0,0,6.283);c.fill()}else{c.beginPath();c.ellipse(x0+t.bx*k,ty+1.2,w*.07,h*.018+.6,0,0,6.283);c.fill()}}c.restore()}
       if(ch&&ch.f)chopBar(c,x0+w/2,y0+h*(hf?.55:-.02),fr)}])}
   return late}
 function chopBar(c,x,y,fr){const bw=10,bh=1.5;c.fillStyle='rgba(20,30,50,.75)';c.fillRect(x-bw/2-.5,y-.5,bw+1,bh+1);c.fillStyle='#e9f3ff';c.fillRect(x-bw/2,y,bw,bh);if(fr>0){c.fillStyle='#2f8fe8';c.fillRect(x-bw/2,y,bw*fr,bh)}}
@@ -750,7 +757,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612280819')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612280824')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -768,7 +775,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612280819')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612280824')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap()},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1038,5 +1045,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612280819';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612280824';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
