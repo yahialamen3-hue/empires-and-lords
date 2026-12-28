@@ -747,7 +747,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612280806')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612280814')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -765,7 +765,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612280806')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612280814')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap()},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1014,22 +1014,26 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 {const sp=document.getElementById('stp');const close=()=>{sp.hidden=true};document.getElementById('stx').onclick=close;sp.onclick=e=>{if(e.target===sp)close()};
  hud.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('.hb');if(!b)return;const k=b.dataset.k;if(k==='storage'){if(tool===5||mode)endPlace();sp.hidden=false}else if(k==='fl1'||k==='fl2'||k==='fr1n'||k==='fr2n')toast('You have one friend for now')})}
 // updates like Finora (his ask): only in the installed app. The new version downloads quietly while he plays;
-// when every file of it is on the phone a small "Update ready · tap" shows. Without a tap it starts by itself on the next open.
-{const ub=document.getElementById('upb'),rb=document.getElementById('r_upd'),V=()=>window.APPV,SW=()=>'serviceWorker' in navigator;
- const chk=async()=>{try{const t=await(await fetch('index.html?fresh='+Date.now(),{cache:'no-store'})).text(),m=t.match(/window\.APPV='(\w+)'/);return m&&m[1]!==V()?m[1]:null}catch(e){return null}};
- const fetchNew=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(!r)return false;await r.update().catch(()=>{});const w=r.installing||r.waiting;
-   if(w)await new Promise(res=>{const f=()=>{if(w.state==='activated'||w.state==='redundant')res()};w.addEventListener('statechange',f);f()});return !w||w.state!=='redundant'}catch(e){return false}};
- let busy=0;const auto=async()=>{if(!V()||!SW()||busy||!ub.hidden||Date.now()-(auto.t||0)<6e4)return;auto.t=Date.now();busy=1;try{if(await chk()&&await fetchNew())ub.hidden=false}finally{busy=0}};
- ub.onclick=()=>{ub.textContent='…';location.reload()};
- rb.onclick=async()=>{const em=rb.querySelector('em');if(busy)return;busy=1;em.textContent='Checking…';try{if(!await chk()){em.textContent='';toast('You have the latest version ✓');return}em.textContent='Updating…';if(await fetchNew())location.reload();else{em.textContent='';toast('Could not update now, try again later')}}finally{busy=0}};
+// updates like his Finora app (his words 08:12): on open the game asks the internet for the version (a tiny file), and if there is a new one
+// the new page is put straight into the phone's copy. Right after opening (before he touches anything) it reloads into the new version by itself;
+// later it shows "Update ready · tap" and one tap opens it. The rest of the files refresh in the background.
+{const ub=document.getElementById('upb'),rb=document.getElementById('r_upd'),V=()=>window.APPV,SW=()=>'serviceWorker' in navigator,T0=Date.now();
+ const chk=async()=>{try{const t=await(await fetch('sw.js?fresh='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const C='el-(\w+)'/);return m&&m[1]!==V()?m[1]:null}catch(e){return null}};
+ const put=async(ks,u)=>{const r=await fetch(u+(u.includes('?')?'&':'?')+'fresh='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const b=await r.blob(),ty=r.headers.get('Content-Type')||'text/html; charset=utf-8';
+   const names=(await caches.keys()).filter(n=>n.startsWith('el-'));for(const n of names){const c=await caches.open(n);for(const k of ks)await c.put(k,new Response(b,{headers:{'Content-Type':ty}}))}return b};
+ const apply=async()=>{try{const b=await put(['./','index.html',location.pathname],'index.html');const t=await b.text();if(!/window\.APPV='\w+'/.test(t))return false;
+   await Promise.all([put(['menu/index.html'],'menu/index.html').catch(()=>{}),put(['build/index.html'],'build/index.html').catch(()=>{})]);
+   try{const r=await navigator.serviceWorker.getRegistration();r&&r.update().catch(()=>{})}catch(_){}return true}catch(e){return false}};
+ let busy=0;const go=async()=>{ub.textContent='…';if(await apply())setTimeout(()=>location.reload(),150);else{ub.textContent='⟳ Update ready · tap';toast('Could not update now, try again later')}};
+ const auto=async()=>{if(!V()||!SW()||busy||!ub.hidden||Date.now()-(auto.t||0)<6e4)return;auto.t=Date.now();busy=1;try{if(await chk()){if(!touched&&Date.now()-T0<12000){toast('Updating…');await go()}else ub.hidden=false}}finally{busy=0}};
+ ub.onclick=()=>{if(!busy)go()};
+ rb.onclick=async()=>{const em=rb.querySelector('em');if(busy)return;busy=1;em.textContent='Checking…';try{if(!await chk()){em.textContent='';toast('You have the latest version ✓');return}em.textContent='Updating…';if(await apply())location.reload();else{em.textContent='';toast('Could not update now, try again later')}}finally{busy=0}};
  {const vv=document.getElementById('r_ver'),a=String(V()||'');if(vv){if(/^\d{12}$/.test(a)){const t=new Date(Date.UTC(+a.slice(0,4),+a.slice(4,6)-1,+a.slice(6,8),+a.slice(8,10),+a.slice(10,12))+72e5),M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];vv.textContent='Version '+t.getUTCDate()+' '+M[t.getUTCMonth()]+', '+String(t.getUTCHours()).padStart(2,'0')+':'+String(t.getUTCMinutes()).padStart(2,'0')}else vv.textContent='Test page'}}
- setTimeout(()=>{if(V()&&SW()){rb.hidden=false;auto()}},4000);
- // a new version that took over in the background (the phone checks by itself on open) also shows the button
- try{SW()&&V()&&navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!navigator.serviceWorker.controller)return;chk().then(n=>{if(n!==null||true)ub.hidden=false})})}catch(_){}
+ setTimeout(()=>{if(V()&&SW()){rb.hidden=false;auto()}},700);
  document.addEventListener&&document.addEventListener('visibilitychange',()=>{if(!document.hidden)auto()})}
 }
 
 </script>
 </div>
-<script>window.APPV='202612280806';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612280814';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
