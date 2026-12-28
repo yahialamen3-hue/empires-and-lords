@@ -22,14 +22,14 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:8px;overf
 .tab:focus-visible{outline:.3cqw solid #fff}
 #lab{top:22.6%;height:4%;padding:0 1.6cqw;display:grid;place-items:center;background:#fff3d6;border:.25cqw solid #9a5a20;border-radius:1cqw;font-weight:700;font-size:1.9cqw;color:#6e3c14;transform:translateX(-50%);transition:left .25s}
 .card{width:17.2%;height:29.7%;display:flex;flex-direction:column;align-items:center;cursor:pointer;border-radius:1.4cqw}
-.card h3{margin:2.4cqw 0 0;font-size:1.75cqw;font-weight:700;color:#2b1d10;height:2.6cqw}
+.card h3{margin:2.4cqw 0 0;font-size:1.75cqw;font-weight:700;color:#2b1d10;height:2.6cqw;position:relative;z-index:3;padding:0 .5cqw;border-radius:.8cqw;background:rgba(253,246,232,.92);white-space:nowrap} /* the name always stays readable over the picture */
 .card .pic{flex:1;width:100%;display:grid;place-items:center;position:relative}
 .card .pic::after{content:"";position:absolute;left:50%;top:66%;width:var(--g);height:calc(var(--g)*.5);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(70,40,10,.26),transparent 70%);z-index:0}
 .card img{position:absolute;z-index:1;width:var(--w);left:calc(50% - var(--w)*var(--ax));top:calc(66% - var(--w)*var(--ar)*var(--ay));filter:drop-shadow(.2cqw .4cqw .25cqw rgba(50,25,0,.35))}
 .card .req{width:86%;margin-bottom:1.3cqw;height:4.4cqw;border-radius:.8cqw;background:#dcbf98;display:grid;place-items:center;color:#fff;font-weight:700;font-size:1.35cqw;text-shadow:0 .1cqw 0 #a77b4b}
 .card.empty{cursor:default}
 .card .req.cost{gap:.5cqw;display:flex;justify-content:center;align-items:center;font-size:1.3cqw}.card .req.cost span{display:inline-flex;align-items:center;gap:.2cqw;white-space:nowrap}.card .req.cost img{position:static;width:1.6cqw;height:1.6cqw;object-fit:contain;filter:none}
-.card .req.cost span.no{color:#ffd0c8}.card .req.lk{background:#9b8a76;text-shadow:none}.card.lock .pic img{filter:grayscale(.9) brightness(.85)}
+.card .req.cost span.no{color:#ffd0c8}.card .req.lk{background:#9b8a76;text-shadow:none}.card.lock .pic img,.card.lvl .pic img{filter:grayscale(.9) brightness(.85)}.card.lvl h3{color:#8a7c6c}
 .card .pop{font-size:1.1cqw;font-weight:700;color:#7a4a1c;margin:-.4cqw 0 .4cqw;height:1.4cqw}.card .pop.no{color:#c0392b}
 .bounce{animation:b .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes b{0%{transform:scale(1)}25%{transform:scale(1.12,.88)}55%{transform:scale(.94,1.08) translateY(-6%)}100%{transform:scale(1)}}
@@ -126,13 +126,14 @@ function chk(k){if(!RQ||!RQ.q[k])return {ok:1};const q=RQ.q[k],r=RQ.r,c={coin:q[
  if(q[4]>RQ.pop)return {pop:1,why:'Needs '+nf(q[4])+' population, you have '+nf(RQ.pop)};if(q[5]&&RQ.all+q[5]>RQ.cap)return {pop:1,why:'Population limit '+nf(RQ.cap)+': build a government building to raise it'};return {ok:1}}
 function reqHtml(k){if(!RQ||!RQ.q[k])return '<div class="pop"></div><div class="req">Tap to build</div>';const q=RQ.q[k],r=RQ.r,c=chk(k);
  const pop=q[5]?`<div class="pop${c.pop?' no':''}">+${q[5]} population</div>`:q[4]?`<div class="pop${q[4]>RQ.pop?' no':''}">Needs ${nf(q[4])} population</div>`:q[6]?`<div class="pop">+${q[6]} population limit</div>`:'<div class="pop"></div>';
- if(c.lk)return pop+`<div class="req lk">Level ${c.lk}</div>`;
+ if(c.lk)return pop+`<div class="req lk">${LCK}Level ${c.lk}</div>`;
  const parts=[['coin',q[1]],['wood',q[2]],['ore',q[3]]].filter(x=>x[1]>0).map(([t,v])=>`<span class="${v>(r[t]|0)?'no':''}"><img src="${IC[t]}" alt="${t}">${nf(v)}</span>`).join('')||'Free';
  return pop+`<div class="req cost ${c.ok?'ok':'no'}">${parts}</div>`}
 // his rule (Dec 28): in every tab, what he can build now comes first, then what needs more resources or population, then level locks, and locked items last at the edge
-const grp=b=>{if(b[8])return 4;const c=chk(b[0]);return c.ok?0:c.lk?3:c.pop?2:1};
-const byLv=l=>{const q=k=>(RQ&&RQ.q[k])||[0,0];return l.slice().sort((a,b)=>(grp(a)-grp(b))||(q(a[0])[0]-q(b[0])[0])||(q(a[0])[1]-q(b[0])[1]))};
-function draw(){if(FARM)return drawFarm();if(cur==='expand')return drawExp();const all=byLv(builds[cur]||[]),np=Math.max(1,Math.ceil(all.length/8));pg=Math.min(pg,np-1);const list=all.slice(pg*8,pg*8+8);let h='';for(let i=0;i<8;i++){const b=list[i],s=`left:${X[i%4]}%;top:${Y[i>>2]}%`;h+=b?`<div class="ab card${b[8]?' lock':''}" style="${s}" tabindex="0" data-k="${b[0]}" data-n="${b[1]}"><h3>${b[1]}</h3><div class="pic" style="--g:${FP[b[2]]*.8}cqw"><img src="img/${b[7]||'b-'+b[0]+'.png'}" style="--w:${(b[3]*FP[b[2]]).toFixed(2)}cqw;--ax:${b[4]};--ay:${b[5]};--ar:${b[6]}" alt="${b[1]}"></div>${b[8]?'<div class="pop"></div><div class="req lk">'+LCK+'Locked</div>':reqHtml(b[0])}</div>`:`<div class="ab card empty" style="${s}"></div>`}C.innerHTML=h;
+// order (his "ديرهم بترتيب"): buildable now first, then the rest by what they need, smallest population first, then coins; level locks after, locked last
+const grp=b=>{if(b[8])return 4;const c=chk(b[0]);return c.ok?0:c.lk?3:1};
+const byLv=l=>{const q=k=>(RQ&&RQ.q[k])||[0,0,0,0,0];return l.slice().sort((a,b)=>(grp(a)-grp(b))||((q(a[0])[4]|0)-(q(b[0])[4]|0))||(q(a[0])[0]-q(b[0])[0])||(q(a[0])[1]-q(b[0])[1]))};
+function draw(){if(FARM)return drawFarm();if(cur==='expand')return drawExp();const all=byLv(builds[cur]||[]),np=Math.max(1,Math.ceil(all.length/8));pg=Math.min(pg,np-1);const list=all.slice(pg*8,pg*8+8);let h='';for(let i=0;i<8;i++){const b=list[i],s=`left:${X[i%4]}%;top:${Y[i>>2]}%`;h+=b?`<div class="ab card${b[8]?' lock':chk(b[0]).lk?' lvl':''}" style="${s}" tabindex="0" data-k="${b[0]}" data-n="${b[1]}"><h3${b[1].length>14?' style="font-size:1.45cqw"':''}>${b[1]}</h3><div class="pic" style="--g:${FP[b[2]]*.8}cqw"><img src="img/${b[7]||'b-'+b[0]+'.png'}" style="--w:${(b[3]*FP[b[2]]).toFixed(2)}cqw;--ax:${b[4]};--ay:${b[5]};--ar:${b[6]}" alt="${b[1]}"></div>${b[8]?'<div class="pop"></div><div class="req lk">'+LCK+'Locked</div>':reqHtml(b[0])}</div>`:`<div class="ab card empty" style="${s}"></div>`}C.innerHTML=h;
  document.getElementById('pl').hidden=document.getElementById('pr').hidden=np<2;PG.textContent=np>1?(pg+1)+' / '+np:''}
 function pop(el){el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce')}
 function spark(card){const r=card.getBoundingClientRect(),m=document.getElementById('m').getBoundingClientRect();for(let i=0;i<10;i++){const s=document.createElement('i');s.className='sp';const a=i/10*6.28;s.style.left=(r.left-m.left+r.width/2)+'px';s.style.top=(r.top-m.top+r.height*.5)+'px';s.style.setProperty('--x',Math.cos(a)*r.width*.55+'px');s.style.setProperty('--y',Math.sin(a)*r.width*.55+'px');document.getElementById('m').append(s);setTimeout(()=>s.remove(),650)}}
