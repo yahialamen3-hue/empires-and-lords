@@ -594,8 +594,11 @@ function fxSol(c,b,t){const s=sprOf(b),m=SOL.m[b.it],cwp=G.W/C,Q=[[.25,.25],[.75
       c.drawImage(SOLI[b.it+'_p'],x0+m.p[0]*k-xm-px,y0+m.p[1]*k-fy-py,m.p[2]*k,m.p[3]*k)}
     c.restore()};
   if(SQUAD[b.it])Q.forEach(([a,q],n)=>one(b.ci+a,b.cj+q,.5,ph0+n*2.1));else one(b.ci+b.n/2,b.cj+b.n/2,b.n,ph0)}
+function tEnd(b){if(b.tr&&Date.now()<b.tr.end)return b.tr.end;if(FARMS[b.it]&&b.cr&&CROP[b.cr.c]&&Date.now()<b.cr.end)return b.cr.end;if(PROD[b.it]&&b.pt&&Date.now()<b.pt)return b.pt;return 0}
+function timerTap(b){const e=tEnd(b);if(!e)return false;b._sh=(b._sh||0)>Date.now()?0:e;syncBub();return true}
 function bubKind(b){if(b.bs!==undefined||BUILD.has(b.ci+','+b.cj))return ''; // no Zz or coin while it's still being built (his words Dec 27)
-  if(FARMS[b.it])return b.cr&&CROP[b.cr.c]&&Date.now()>=b.cr.end?'crop':'';
+  if(FARMS[b.it]){if(!(b.cr&&CROP[b.cr.c]))return '';return Date.now()>=b.cr.end?'crop':(Date.now()<(b._sh||0)?'tm':'')}
+  if(PROD[b.it]&&b.pt&&Date.now()<b.pt&&Date.now()<(b._sh||0))return 'tm';
   if(b.tr)return Date.now()<b.tr.end?(Date.now()<(b._sh||0)?'tm':'trn'):'rdy';const k=BUBK[b.it];if(!k)return '';const t=b.pt!==undefined?b.pt:(bubT[b.ci+','+b.cj]||0);return Date.now()>=t?k:''}
 function syncBub(){const box=document.getElementById('bub'),cwp=G.W/C,seen=new Set();
   const show=sc*cwp>=6;
@@ -603,7 +606,7 @@ function syncBub(){const box=document.getElementById('bub'),cwp=G.W/C,seen=new S
     let e=bubEl[key];
     if(!e||e.dataset.k!==k){if(e)e.remove();e=bubEl[key]=document.createElement('div');e.className='bb';e.dataset.k=k;e.tabIndex=0;e.setAttribute('role','button');
       e.setAttribute('aria-label',k==='zz'?'Idle: start training':'Collect '+k);
-      if(k==='tm'){e.classList.add('tmr');e._i=document.createElement('i');e.appendChild(e._i);e.setAttribute('aria-label','Training '+b.tr.nm)}
+      if(k==='tm'){e.classList.add('tmr');e._i=document.createElement('i');e.appendChild(e._i);e.setAttribute('aria-label','Time left')}
       else if(k==='trn'){e.classList.add('trn');const ii=document.createElement('i'),im=document.createElement('img');im.src='menu/'+b.tr.img;im.alt='';e._u=document.createElement('u');ii.appendChild(im);ii.appendChild(e._u);e.appendChild(ii);e.setAttribute('aria-label','Training '+b.tr.nm)}
       else if(k==='rdy'){e.innerHTML=`<i><img src="menu/${b.tr.img}" alt=""></i>`;e.setAttribute('aria-label','Collect '+b.tr.nm)}
       else if(k==='crop'){e.classList.add('bare');e.innerHTML=`<i><img src="${CROPI[b.cr.c]||''}" alt=""></i>`;e.setAttribute('aria-label','Harvest '+CROP[b.cr.c][1])}
@@ -613,7 +616,7 @@ function syncBub(){const box=document.getElementById('bub'),cwp=G.W/C,seen=new S
       e.onpointerdown=ev=>ev.stopPropagation();box.appendChild(e)}
     if(e.classList.contains('pop'))continue;
     if(k==='trn'&&e._u){const t0=b.tr.t0||(b.tr.end-TRAIN_MS),p=Math.max(0,Math.min(1,(Date.now()-t0)/Math.max(1,b.tr.end-t0))),pw=Math.round(p*72)+'%';if(e._pw!==pw){e._pw=pw;e._u.style.width=pw}}
-    if(k==='tm'){const tl=fmtT(b.tr.end-Date.now());if(e._tl!==tl){e._tl=tl;e._i.textContent=tl}}
+    if(k==='tm'){const tl=fmtT(tEnd(b)-Date.now());if(e._tl!==tl){e._tl=tl;e._i.textContent=tl}}
     const [x,y]=P((b.ci+b.n/2)/C-.5,(b.cj+b.n/2)/C-.5),w=s.f*b.n*cwp,h=w*s.h/s.w,y0=y-s.ay*h;
     // his ask: coin and Zz about a third of the building's width, growing and shrinking with the zoom like the buildings
     const size=k==='tm'?Math.max(28,Math.round(w*sc*.42)):k==='zz'?Math.max(8,Math.round(w*sc*.2)):Math.max(9,Math.round(w*sc/3)),tf=`translate(${Math.round(x*sc+tx)}px,${Math.round((y0+h*(k==='zz'?.2:.12))*sc+ty)}px) translate(-50%,-100%)`;
@@ -723,8 +726,8 @@ function syncDrops(){const box=document.getElementById('bub'),cwp=G.W/C,size=Mat
       e.innerHTML=`<img src="${d.k==='xp'?XPI:(BUB[d.k]||BUB.coin).src}" alt="">`;const g=d.g;e.onclick=ev=>{ev.stopPropagation();dropPick(g)};e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();dropPick(g)}};e.onpointerdown=ev=>ev.stopPropagation();box.appendChild(e)}
     if(e._s!==size){e._s=size;e.style.setProperty('--s',size+'px')}const tf=`translate(${Math.round(d.x*sc+tx)}px,${Math.round(d.y*sc+ty)}px) translate(-50%,-80%)`;if(e._t!==tf){e._t=tf;e.style.transform=tf}}
   for(const id in DROPEL)if(!seen.has(id)){DROPEL[id].remove();delete DROPEL[id]}}
-function collect(b){const key=b.ci+','+b.cj,k=bubKind(b);
-  if(b.tr&&Date.now()<b.tr.end){b._sh=(b._sh||0)>Date.now()?0:b.tr.end;syncBub();return true}
+function collect(b){const key=b.ci+','+b.cj,k=bubKind(b);if(k==='tm'&&!b.tr)return timerTap(b);
+  if(b.tr&&Date.now()<b.tr.end)return timerTap(b);
   if(k==='rdy'){const u=b.tr.u,nm=b.tr.nm;if(!SPR[u]){delete b.tr;bubT[key]=0}
     if(SPR[u]){unitPick=b;startPlace(u,nm);ghostNear(b);return true}else{st.army=st.army||{};st.army[u]=(st.army[u]||0)+1;toast(nm+' ready ('+st.army[u]+' in your army)')}
     dropOut(b,{xp:2},false);save();drawGlow();syncBub();return true}
@@ -738,7 +741,7 @@ function startTrain(b,d){const c={coin:+d.coins||0,oil:+d.oil||0,ore:+d.ore||0};
   save();syncBub();drawGlow();b._sh=b.tr.end;syncBub();toast(b.tr.nm+': training, '+fmtT(b.tr.end-Date.now()))}
 function bubTap(key,k){const e=bubEl[key];if(!e||e.classList.contains('pop'))return;
   if(tool||mode||held){const b=st.blocks.find(q=>q.ci+','+q.cj===key);if(b&&tool===5){const [u,v]=cellUV(b.ci,b.cj);place(u,v)}return} // while placing, a tap on a sign only moves the piece there: no coins, no menu
-  {const b=st.blocks.find(q=>q.ci+','+q.cj===key);if(b&&(k==='tm'||k==='trn'||k==='rdy'||k==='coin'||k==='wood'||k==='crop'))return void collect(b);if(b&&k==='zz'&&MENU[b.it])return openMenu(b)}
+  {const b=st.blocks.find(q=>q.ci+','+q.cj===key);if(b&&k==='tm'&&!b.tr)return void timerTap(b);if(b&&(k==='tm'||k==='trn'||k==='rdy'||k==='coin'||k==='wood'||k==='crop'))return void collect(b);if(b&&k==='zz'&&MENU[b.it])return openMenu(b)}
   bubT[key]=Date.now()+(k==='zz'?TRAIN_MS:COLLECT_MS);e.classList.add('pop');if(k==='zz')drawGlow();
   setTimeout(()=>{e.remove();if(bubEl[key]===e)delete bubEl[key]},260);
   }
@@ -747,7 +750,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612280814')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612280819')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -765,7 +768,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612280814')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612280819')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap()},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -838,7 +841,7 @@ function tap(sx,sy){
   if(isOpen(k)){const ci=Math.floor(((u+v)/2+.5)*C),cj=Math.floor(((v-u)/2+.5)*C),n=objAt.get(ci+','+cj);
     {const cb=st.blocks.find(b=>!b.hid&&covers(b,ci,cj)&&(b.tr||bubKind(b)&&bubKind(b)!=='zz'));if(cb&&collect(cb)!==false)return}
     {const pb=st.blocks.find(b=>!b.hid&&b.bs===undefined&&!BUILD.has(b.ci+','+b.cj)&&covers(b,ci,cj)&&(PROD[b.it]||FARMS[b.it]));
-     if(pb){if(FARMS[pb.it]){if(!pb.cr||!CROP[pb.cr.c])return farmOpen(pb);return toast(CROP[pb.cr.c][1]+': ready in '+fmtT(pb.cr.end-Date.now()))}if(pb.idle){if(prodStart(pb)){save();toast('Started: '+fmtN(PROD[pb.it][2])+' coins')}return}if(pb.pt){const g=PROD[pb.it][1],r=Object.keys(g).find(k=>k!=='xp');return toast(r[0].toUpperCase()+r.slice(1)+' in '+fmtT(pb.pt-Date.now()))}}}
+     if(pb){if(FARMS[pb.it]){if(!pb.cr||!CROP[pb.cr.c])return farmOpen(pb);return void timerTap(pb)}if(pb.idle){if(prodStart(pb)){save();toast('Started: '+fmtN(PROD[pb.it][2])+' coins')}return}if(pb.pt){timerTap(pb);return}}}
     const mb=st.blocks.find(b=>MENU[b.it]&&covers(b,ci,cj));if(mb)return openMenu(mb);
     {const nb=n!==undefined&&!cleared.has(n)&&(()=>{const [t,x0,y0,k]=treeAt(OBJ[n]);return y>y0+t.h*k*.6})(),hn=nb?n:treeHit(x,y),m=hn!==null?hn:n;if(m!==undefined&&!cleared.has(m)){if(!objOpen(OBJ[m]))return toast('Open the plot next to it first');
       chopTap(m);return}}
@@ -1035,5 +1038,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612280814';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612280819';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
