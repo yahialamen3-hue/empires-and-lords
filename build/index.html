@@ -34,6 +34,9 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:8px;overf
 @keyframes l{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 .4cqw #ffd36a,0 0 2.5cqw .6cqw #ffb84a}}
 .sp{position:absolute;width:1.1cqw;height:1.1cqw;border-radius:50%;background:#ffd84a;pointer-events:none;z-index:3;animation:s .6s ease-out forwards}
 @keyframes s{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.press{animation:pr .16s ease-out}
+@keyframes pr{0%{transform:scale(1)}45%{transform:scale(.95)}100%{transform:scale(1)}}
+
 body.in{background:transparent}
 #x{position:absolute;left:94.6%;top:8.4%;width:5%;height:6.6%;border:0;background:none;padding:0;cursor:pointer;border-radius:20%;z-index:4}
 #x:focus-visible{outline:.3cqw solid #fff}
@@ -44,13 +47,16 @@ body.in{background:transparent}
 .card .req.no{background:#d9534f;text-shadow:0 .1cqw 0 #8e2a26}
 .card .req.ok{background:#4caf50;text-shadow:0 .1cqw 0 #2a6e2d}
 .card .have{font-size:1.25cqw;font-weight:700;color:#7a4a1c;margin:-.6cqw 0 .6cqw}
+.have.tip{font-size:1.05cqw;line-height:1.15;text-align:center;padding:0 1cqw}
+.card .ex{width:7cqw;left:calc(50% - 3.5cqw);top:calc(50% - 3.5cqw)}
+.req.two{height:3.1cqw;margin-bottom:.5cqw;font-size:1.2cqw}
 .card .pic img.ex{width:9cqw;left:calc(50% - 4.5cqw);top:calc(50% - 4.5cqw)}
 #note{left:12%;right:12%;top:44%;text-align:center;font-weight:700;font-size:2.2cqw;color:#6e3c14}
 #msg{position:absolute;left:50%;top:91%;transform:translateX(-50%);background:rgba(60,25,0,.85);color:#fff;font-weight:700;font-size:1.7cqw;padding:.7cqw 1.6cqw;border-radius:1cqw;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
 #msg.on{opacity:1}
 .shake{animation:sh .4s}
 @keyframes sh{20%,60%{transform:translateX(-4%)}40%,80%{transform:translateX(4%)}}
-@media (prefers-reduced-motion:reduce){.bounce,.lift,.sp{animation:none}}
+@media (prefers-reduced-motion:reduce){.bounce,.lift,.sp,.press{animation:none}}
 </style></head><body>
 <div id="v"><button id="x" aria-label="Close" hidden></button><button id="pl" class="arw" aria-label="Previous page" hidden></button><button id="pr" class="arw" aria-label="Next page" hidden></button><div id="pgs"></div><div id="m">
  <div id="title" class="ab">Build</div>
@@ -70,7 +76,7 @@ const builds={
  house:[['house','House',2,.6624,.4034,.6625,.919,'b-house.webp'],A('house1_stone','Stone house',.7061,.8506),A('house2_brick','Brick house',.7034,.843),A('house3_dome','Dome house',.6571,.7291),A('house4_stilt','Stilt house',.637,.6886),A('house5_fence','Fenced house',.5865,.6045),A('house6_tile','Tile-roof house',.6346,.6841)],
  military:[['garage','Garage',2,.9097,.4866,.6823,.7556],['hangar','Hangar',2,.8174,.4833,.7313,.7806],['shipyard','Shipyard',3,.8294,.5236,.5927,.6972],['checkpoint','Checkpoint',2,.9426,.4986,.659,.725],['dock','Dock',3,1.0,.5,.55,.625,'b-dock.png',1]],
  farm:[A('farm1_barn','Barn',.6726,.7636),A('market1','Market',.7021,.8392),A('wood1_yard','Wood yard',.6333,.6818),A('wood2_sawmill','Sawmill',.7469,.9877),A('wood3_warehouse','Lumber warehouse',.7233,.9036),A('oil1_pumpjack','Pumpjack',.664,.744),A('oil2_pumphouse','Pump house',.6142,.648),A('oil3_derrick','Oil derrick',.7524,1.0099),A('ore1_crusher','Ore crusher',.6765,.7727),A('ore2_factory','Ore factory',.7633,1.0562),A('ore3_refinery','Ore refinery',.7518,1.0071)],
- gov:[['palace','Government palace',3,.7673,.5519,.628,.7083,'b-palace.webp']]};
+ gov:[['palace','Government palace',3,.92,.5519,.628,.7083,'b-palace.webp']]};
 const FP={2:11.6,3:14}; // footprint width in cqw (card is 17.2)
 const X=[13.7,32.2,50.6,69.1],Y=[27.8,59.6];
 let cur='military';
@@ -81,9 +87,11 @@ let pg=0;const PG=document.getElementById('pgs');
 // Expansion (his ask, like emp): the island sends the plot he tapped and how many permits it needs
 let EXP=null;const DOC='<svg viewBox="0 0 24 24" width="1.6cqw" height="1.6cqw" style="vertical-align:-.3cqw;margin-right:.4cqw" aria-hidden="true"><path d="M5 2h10l4 4v16H5z" fill="#fffaf0" stroke="#7a4a1c" stroke-width="1.6"/><path d="M8 8h7M8 11h8M8 14h5" stroke="#7a4a1c" stroke-width="1.4"/><circle cx="15.5" cy="17.5" r="2.6" fill="#e0a21a" stroke="#7a4a1c" stroke-width="1"/></svg>';
 function say(t){let m=document.getElementById('msg');if(!m){m=document.createElement('div');m.id='msg';document.getElementById('m').appendChild(m)}m.textContent=t;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),1800)}
-function drawExp(){let h='';const ok=EXP&&EXP.have>=EXP.need;
- if(EXP)h=`<div class="ab card" style="left:${X[1]+9.25}%;top:${Y[0]+14}%" tabindex="0" data-x="1"><h3>Land plot</h3><div class="pic"><img class="ex" src="img/t-expand.png" alt=""></div><div class="have">You have ${EXP.have} ${EXP.have===1?'permit':'permits'}</div><div class="req ${ok?'ok':'no'}">${DOC}${EXP.need} permits</div></div>`;
- else h='<div id="note" class="ab">Tap a dark plot next to your land to open it</div>';
+// his words Dec 27: the Expansion tab has 4 slots only; the land plot card is always the first, the other 3 are empty for now
+const nf=n=>(n|0).toLocaleString('en-US');
+function drawExp(){const E=EXP||{need:0,have:0,cn:0,ch:0},pok=E.have>=E.need,cok=E.ch>=E.cn,ty=(Y[0]+Y[1])/2;let h='';
+ h+=`<div class="ab card" style="left:${X[0]}%;top:${ty}%" tabindex="0" data-x="1"><h3>Land plot</h3><div class="pic"><img class="ex" src="img/t-expand.png" alt=""></div>${E.pk?`<div class="have">You have ${E.have} ${E.have===1?'permit':'permits'}</div>`:'<div class="have tip">Tap a dark plot next to your land</div>'}<div class="req two ${pok?'ok':'no'}">${DOC}${E.need} permits</div><div class="req two ${cok?'ok':'no'}">${nf(E.cn)} coins</div></div>`;
+ for(let i=1;i<4;i++)h+=`<div class="ab card empty" style="left:${X[i]}%;top:${ty}%"></div>`;
  C.innerHTML=h;document.getElementById('pl').hidden=document.getElementById('pr').hidden=true;PG.textContent=''}
 function draw(){if(cur==='expand')return drawExp();const all=builds[cur]||[],np=Math.max(1,Math.ceil(all.length/8));pg=Math.min(pg,np-1);const list=all.slice(pg*8,pg*8+8);let h='';for(let i=0;i<8;i++){const b=list[i],s=`left:${X[i%4]}%;top:${Y[i>>2]}%`;h+=b?`<div class="ab card${b[8]?' soon':''}" style="${s}" tabindex="0" data-k="${b[0]}" data-n="${b[1]}"><h3>${b[1]}</h3><div class="pic" style="--g:${FP[b[2]]*.8}cqw"><img src="img/${b[7]||'b-'+b[0]+'.png'}" style="--w:${(b[3]*FP[b[2]]).toFixed(2)}cqw;--ax:${b[4]};--ay:${b[5]};--ar:${b[6]}" alt="${b[1]}"></div><div class="req">${b[8]?'Coming soon':'Tap to build'}</div></div>`:`<div class="ab card empty" style="${s}"></div>`}C.innerHTML=h;
  document.getElementById('pl').hidden=document.getElementById('pr').hidden=np<2;PG.textContent=np>1?(pg+1)+' / '+np:''}
@@ -91,13 +99,15 @@ function pop(el){el.classList.remove('bounce');void el.offsetWidth;el.classList.
 function spark(card){const r=card.getBoundingClientRect(),m=document.getElementById('m').getBoundingClientRect();for(let i=0;i<10;i++){const s=document.createElement('i');s.className='sp';const a=i/10*6.28;s.style.left=(r.left-m.left+r.width/2)+'px';s.style.top=(r.top-m.top+r.height*.5)+'px';s.style.setProperty('--x',Math.cos(a)*r.width*.55+'px');s.style.setProperty('--y',Math.sin(a)*r.width*.55+'px');document.getElementById('m').append(s);setTimeout(()=>s.remove(),650)}}
 T.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;T.querySelector('.on').classList.remove('on');b.classList.add('on');cur=b.dataset.k;pg=0;L.textContent=tabs.find(t=>t[0]===cur)[1];place();pop(b.querySelector('img'));draw()});
 C.addEventListener('click',e=>{const c=e.target.closest('.card:not(.empty)');if(!c)return;
- if(c.dataset.x){if(!EXP)return;if(EXP.have<EXP.need){say('Not enough permits: you need '+EXP.need+', you have '+EXP.have);c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return}pop(c.querySelector('img'));spark(c);setTimeout(()=>parent.postMessage({bm:'open',pk:EXP.pk},'*'),280);return}pop(c.querySelector('img'));c.classList.remove('lift');void c.offsetWidth;c.classList.add('lift');spark(c);
- if(parent!==window&&!c.classList.contains('soon')){const k=c.dataset.k,n=c.dataset.n;setTimeout(()=>parent.postMessage({bm:'place',it:k,nm:n},'*'),280)}});
+ if(c.dataset.x){if(!EXP||!EXP.pk){say('Tap a dark plot next to your land to open it');return}if(EXP.ch<EXP.cn){say('Not enough coins: you need '+nf(EXP.cn)+', you have '+nf(EXP.ch));c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return}if(EXP.have<EXP.need){say('Not enough permits: you need '+EXP.need+', you have '+EXP.have);c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return}press(c);parent.postMessage({bm:'open',pk:EXP.pk},'*');return}press(c);
+ if(parent!==window&&!c.classList.contains('soon')){const k=c.dataset.k,n=c.dataset.n;parent.postMessage({bm:'place',it:k,nm:n},'*')}});
+// his words Dec 27: no star sparkles on pick, a quick press, and the pick goes through at once
+function press(c){c.classList.remove('press');void c.offsetWidth;c.classList.add('press')}
 for(const [id,d] of [['pl',-1],['pr',1]])document.getElementById(id).onclick=e=>{e.stopPropagation();const np=Math.ceil((builds[cur]||[]).length/8);pg=(pg+d+np)%np;draw()};
 C.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 if(parent!==window){document.body.classList.add('in');const X=document.getElementById('x');X.hidden=false;X.onclick=()=>parent.postMessage({bm:'close'},'*');addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage({bm:'close'},'*')});document.addEventListener('click',e=>{if(e.target===document.body)parent.postMessage({bm:'close'},'*')})}
 function tabTo(k){const b=T.querySelector('.tab[data-k="'+k+'"]');if(!b)return;T.querySelector('.on').classList.remove('on');b.classList.add('on');cur=k;pg=0;L.textContent=tabs.find(t=>t[0]===cur)[1];place()}
-addEventListener('message',e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.bm==='expand'){EXP={pk:String(d.pk),need:d.need|0,have:d.have|0};tabTo('expand');draw()}else if(d.bm==='reset'){EXP=null;if(cur==='expand')draw()}});
+addEventListener('message',e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.bm==='expand'){EXP={pk:String(d.pk),need:d.need|0,have:d.have|0,cn:d.cn|0,ch:d.ch|0};tabTo('expand');draw()}else if(d.bm==='reset'){EXP={need:d.need|0,have:d.have|0,cn:d.cn|0,ch:d.ch|0};if(cur==='expand')draw()}});
 draw();new ResizeObserver(place).observe(document.getElementById('m'));
 }
 </script>

@@ -66,7 +66,10 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:8px;overf
 @keyframes l{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 .4cqw #ffd36a,0 0 2.5cqw .6cqw #ffb84a}}
 .sp{position:absolute;width:1.1cqw;height:1.1cqw;border-radius:50%;background:#ffd84a;pointer-events:none;z-index:3;animation:s .6s ease-out forwards}
 @keyframes s{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
-@media (prefers-reduced-motion:reduce){.card img.s,.bounce,.lift,.sp,.sel::after{animation:none!important}}
+.press{animation:pr .16s ease-out}
+@keyframes pr{0%{transform:scale(1)}45%{transform:scale(.95)}100%{transform:scale(1)}}
+
+@media (prefers-reduced-motion:reduce){.card img.s,.bounce,.lift,.sp,.press,.sel::after{animation:none!important}}
 #msg{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:rgba(60,20,0,.85);color:#fff;font:800 14px/1.2 system-ui,sans-serif;padding:8px 14px;border-radius:10px;opacity:0;pointer-events:none;white-space:nowrap;z-index:9}
 #msg.on{animation:msg 2.6s ease}
 @keyframes msg{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0}}
@@ -192,7 +195,9 @@ let HAVE=null;addEventListener('message',e=>{if(!e.data)return;if(e.data.res)HAV
 setTimeout(()=>{for(const k in BLD)for(const u of BLD[k].u){const i=new Image();i.src='img/'+u[1]+'.webp';i.decode&&i.decode().catch(()=>{})}},300);
 const short=s=>HAVE&&['coins','oil','ore'].find(k=>(s[k]||0)>(HAVE[k]|0));
 function say(t){let m=document.getElementById('msg');if(!m){m=document.createElement('div');m.id='msg';document.getElementById('m').appendChild(m)}m.textContent=t;m.classList.remove('on');void m.offsetWidth;m.classList.add('on')}
-C.addEventListener('click',e=>{const c=e.target.closest('.card:not(.lk)');if(!c)return;{/* a tap anywhere on an open card picks that unit and starts training */const s0=UNITS.find(q=>q.key===c.dataset.k),k=short(s0);if(k){say('Not enough '+k+': you need '+s0[k]+', you have '+(HAVE[k]|0));pop(c.querySelector('img.s'));return}const s=UNITS.find(q=>q.key===c.dataset.k);setTimeout(()=>tell({t:'select',u:c.dataset.k,tm:s.time,nm:s.name,img:s.img,coins:s.coins||0,oil:s.oil||0,ore:s.ore||0}),380)}pop(c.querySelector('img.s'));c.classList.remove('lift');void c.offsetWidth;c.classList.add('lift');spark(c)});
+C.addEventListener('click',e=>{const c=e.target.closest('.card:not(.lk)');if(!c)return;{/* a tap anywhere on an open card picks that unit and starts training */const s0=UNITS.find(q=>q.key===c.dataset.k),k=short(s0);if(k){say('Not enough '+k+': you need '+s0[k]+', you have '+(HAVE[k]|0));pop(c.querySelector('img.s'));return}const s=UNITS.find(q=>q.key===c.dataset.k);press(c);tell({t:'select',u:c.dataset.k,tm:s.time,nm:s.name,img:s.img,coins:s.coins||0,oil:s.oil||0,ore:s.ore||0});return}});
+// his words Dec 27: no star sparkles on pick, a quick press, and the pick goes through at once
+function press(c){c.classList.remove('press');void c.offsetWidth;c.classList.add('press')}
 C.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);if(e.key==='Escape')tell({t:'close'})});
 function shad(){C.querySelectorAll('.box').forEach(b=>{const i=b.querySelector('img.s');if(!i||!i.complete||!i.offsetHeight)return;b.style.setProperty('--gb',(b.clientHeight-i.offsetHeight)/2+'px');b.style.setProperty('--gw',i.offsetWidth*.85+'px');b.style.setProperty('--gh',Math.max(i.offsetHeight*.16,b.clientHeight*.08)+'px')})}
