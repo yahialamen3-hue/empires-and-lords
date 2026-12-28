@@ -59,12 +59,27 @@ body.in{background:transparent}
 #msg.on{opacity:1}
 .shake{animation:sh .4s}
 @keyframes sh{20%,60%{transform:translateX(-4%)}40%,80%{transform:translateX(4%)}}
+#sub{left:10%;right:10%;top:16.8%;text-align:center;font-weight:700;font-size:2.1cqw;color:#6b3d14}#sub[hidden],#tabs[hidden],#lab[hidden]{display:none}
+.fc{position:absolute;width:35.85%;height:30.2%;background:#f3eee6;border-radius:1.1cqw;box-shadow:0 .4cqw .9cqw rgba(0,0,0,.5);overflow:hidden;display:grid;grid-template-rows:16% 1fr;cursor:pointer}
+.fc .hd{background:#4e3d33;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 1.3cqw;font-size:2.1cqw}.fc .hd b{font-weight:700}
+.fc .hd span{display:flex;align-items:center;gap:.6cqw;font-size:1.55cqw;font-weight:600}
+.fc .bd{display:grid;grid-template-columns:46% 1fr;min-height:0}
+.fc .lf{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:.5cqw .8cqw 1cqw;background:#fbfaf7;min-height:0}
+.fc .lf img{width:100%;height:11cqw;object-fit:contain;filter:drop-shadow(.2cqw .35cqw .25cqw rgba(50,25,0,.3))}
+.fc .pb{width:92%;height:3.5cqw;flex:none;border-radius:.8cqw;background:linear-gradient(#a6dc72,#6cbf45 55%,#57a634);border:.2cqw solid #3d7d25;color:#fff;font-weight:800;font-style:italic;font-size:2cqw;display:flex;align-items:center;justify-content:center;text-shadow:0 .15cqw 0 #2f6a1c;box-shadow:inset 0 .25cqw 0 rgba(255,255,255,.35)}
+.fc .rt{display:grid;grid-template-rows:auto 1fr auto 1fr;min-height:0}
+.fc .lb{background:#d8d2c8;color:#4a4038;font-size:1.3cqw;padding:.25cqw 1cqw}
+.fc .vl{display:flex;align-items:center;justify-content:center;gap:.7cqw;font-weight:700;font-size:2.1cqw;color:#2b1d10}
+.fc .vl img{width:3cqw;height:3cqw;object-fit:contain}.fc .vl img.ci{width:5.4cqw;height:5.4cqw;filter:drop-shadow(.15cqw .3cqw .2cqw rgba(0,0,0,.3))}
+.fc.lk .lf img,.fc.lk .vl img.ci{filter:grayscale(.9) brightness(.9)}.fc.lk .pb{background:#9b8a76;border-color:#6e6052;font-style:normal;font-size:1.6cqw;text-shadow:none;box-shadow:none}
+.fc:focus-visible{outline:.3cqw solid #fff}
 @media (prefers-reduced-motion:reduce){.bounce,.lift,.sp,.press{animation:none}}
 </style></head><body>
 <div id="v"><button id="x" aria-label="Close" hidden></button><button id="pl" class="arw" aria-label="Previous page" hidden></button><button id="pr" class="arw" aria-label="Next page" hidden></button><div id="pgs"></div><div id="m">
  <div id="title" class="ab">Build</div>
  <div id="tabs" class="ab"></div>
  <div id="lab" class="ab">Military</div>
+ <div id="sub" class="ab" hidden></div>
  <div id="cards"></div>
 </div></div>
 <script>
@@ -76,7 +91,7 @@ const tabs=[['house','Houses'],['military','Military'],['farm','Farms'],['gov','
 // [key, name, cells, f, ax, ay, h/w, picture]  (names are placeholders for now)
 const A=(k,n,ay,ar)=>[k,n,2,1,.5,ay,ar,'b-'+k+'.webp'];
 const builds={
- house:[['house','House',2,.6624,.4034,.6625,.919,'b-house.webp'],A('house1_stone','Stone house',.7061,.8506),A('house2_brick','Brick house',.7034,.843),A('house3_dome','Dome house',.6571,.7291),A('house4_stilt','Stilt house',.637,.6886),A('house5_fence','Fenced house',.5865,.6045),A('house6_tile','Tile-roof house',.6346,.6841)],
+ house:[A('house1_stone','Stone house',.7061,.8506),A('house2_brick','Brick house',.7034,.843),A('house3_dome','Dome house',.6571,.7291),A('house4_stilt','Stilt house',.637,.6886),A('house5_fence','Fenced house',.5865,.6045),A('house6_tile','Tile-roof house',.6346,.6841)],
  military:[['garage','Garage',2,.9097,.4866,.6823,.7556],['hangar','Hangar',2,.8174,.4833,.7313,.7806],['shipyard','Shipyard',3,.8294,.5236,.5927,.6972],['checkpoint','Checkpoint',2,.9426,.4986,.659,.725],['dock','Dock',3,1.0,.5,.55,.625,'b-dock.png',1]],
  farm:[A('farm1_barn','Barn',.6726,.7636),A('market1','Market',.7021,.8392),A('wood1_yard','Wood yard',.6333,.6818),A('wood2_sawmill','Sawmill',.7469,.9877),A('wood3_warehouse','Lumber warehouse',.7233,.9036),A('oil1_pumpjack','Pumpjack',.664,.744),A('oil2_pumphouse','Pump house',.6142,.648),A('oil3_derrick','Oil derrick',.7524,1.0099),A('ore1_crusher','Ore crusher',.6765,.7727),A('ore2_factory','Ore factory',.7633,1.0562),A('ore3_refinery','Ore refinery',.7518,1.0071)],
  gov:[['palace','Government palace',3,.92,.5519,.628,.7083,'b-palace.webp']]};
@@ -92,11 +107,20 @@ let EXP=null;const DOC='<img src="img/permit.webp" style="width:1.6cqw;height:1.
 function say(t){let m=document.getElementById('msg');if(!m){m=document.createElement('div');m.id='msg';document.getElementById('m').appendChild(m)}m.textContent=t;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),1800)}
 // his words Dec 27: the Expansion tab has 4 slots only; the land plot card is always the first, the other 3 are empty for now
 const nf=n=>(n|0).toLocaleString('en-US');
-function drawExp(){const E=EXP||{need:0,have:0,cn:0,ch:0},pok=E.have>=E.need,cok=E.ch>=E.cn,ty=(Y[0]+Y[1])/2;let h='';
+function drawExp(){const E=EXP||{need:0,have:0,cn:0,ch:0},pok=E.have>=E.need,cok=E.ch>=E.cn,ty=Y[0];let h='';
  h+=`<div class="ab card" style="left:${X[0]}%;top:${ty}%" tabindex="0" data-x="1"><h3>Land plot</h3><div class="pic"><img class="ex" src="img/t-expand.png" alt=""></div>${E.pk?`<div class="have">You have ${E.have} ${E.have===1?'permit':'permits'}</div>`:'<div class="have tip">Tap a dark plot next to your land</div>'}<div class="req two ${pok?'ok':'no'}">${DOC}${E.need} permits</div><div class="req two ${cok?'ok':'no'}">${nf(E.cn)} coins</div></div>`;
  for(let i=1;i<4;i++)h+=`<div class="ab card empty" style="left:${X[i]}%;top:${ty}%"></div>`;
  C.innerHTML=h;document.getElementById('pl').hidden=document.getElementById('pr').hidden=true;PG.textContent=''}
-let RQ=null;const IC={coin:'img/r-coin.webp',wood:'img/r-wood.webp',ore:'img/r-ore.webp'};
+let RQ=null,FARM=null;
+const FX=[13.63,50.52],FYS=[27.66,59.38],CLK='<svg viewBox="0 0 20 22" style="width:1.9cqw;height:2.1cqw"><rect x="8" y="0" width="4" height="3" fill="#3a3029"/><circle cx="10" cy="12.5" r="8.3" fill="#fff" stroke="#3a3029" stroke-width="2"/><path d="M10 12.5V7.5M10 12.5l3.2 2" stroke="#3a3029" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
+const LCK='<svg viewBox="0 0 20 22" style="width:1.6cqw;height:1.8cqw;vertical-align:-.3cqw;margin-right:.4cqw"><path d="M5 10V7a5 5 0 0 1 10 0v3" stroke="#fff" stroke-width="2.6" fill="none"/><rect x="2.5" y="10" width="15" height="11" rx="2.5" fill="#fff"/></svg>';
+const tl=s=>{const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),q=[];if(d)q.push(d+(d>1?' days':' day'));if(h)q.push(h+(h>1?' hrs':' hr'));if(m)q.push(m+(m>1?' mins':' min'));return q.join(' ')||'1 min'};
+const SUB=document.getElementById('sub');
+function farmMode(on){document.getElementById('title').textContent=on?'Farm':'Build';T.hidden=L.hidden=on;SUB.hidden=!on}
+function drawFarm(){const cs=FARM.crops,np=Math.max(1,Math.ceil(cs.length/4));pg=Math.min(pg,np-1);let h='';
+ for(let i=0;i<4;i++){const c=cs[pg*4+i];if(!c)continue;const lk=FARM.lv<c[2];
+  h+=`<div class="fc${lk?' lk':''}" style="left:${FX[i%2]}%;top:${FYS[i>>1]}%" tabindex="0" data-c="${c[0]}"><div class="hd"><b>${c[1]}</b><span>${tl(c[4])} ${CLK}</span></div><div class="bd"><div class="lf"><img src="img/crop/${c[0]}-f.webp" alt=""><div class="pb">${lk?LCK+'Level '+c[2]:'Plant'}</div></div><div class="rt"><div class="lb">You get</div><div class="vl"><img src="img/r-coin.webp" alt="">${nf(c[5])}</div><div class="lb">Crop</div><div class="vl"><img class="ci" src="img/crop/${c[0]}-i.webp" alt=""></div></div></div></div>`}
+ C.innerHTML=h;document.getElementById('pl').hidden=document.getElementById('pr').hidden=np<2;PG.textContent='';SUB.textContent='Choose a crop to plant · page '+(pg+1)+' of '+np}const IC={coin:'img/r-coin.webp',wood:'img/r-wood.webp',ore:'img/r-ore.webp'};
 function chk(k){if(!RQ||!RQ.q[k])return {ok:1};const q=RQ.q[k],r=RQ.r,c={coin:q[1],wood:q[2],ore:q[3]};
  if(r.lv<q[0])return {lk:q[0],why:'Opens at level '+q[0]};for(const t in c)if(c[t]>(r[t]|0))return {short:t,why:'Not enough '+t+': you need '+nf(c[t])+', you have '+nf(r[t]|0)};
  if(q[4]>RQ.pop)return {pop:1,why:'Needs '+nf(q[4])+' population, you have '+nf(RQ.pop)};if(q[5]&&RQ.all+q[5]>RQ.cap)return {pop:1,why:'Population limit '+nf(RQ.cap)+': build a government building to raise it'};return {ok:1}}
@@ -105,22 +129,25 @@ function reqHtml(k){if(!RQ||!RQ.q[k])return '<div class="pop"></div><div class="
  if(c.lk)return pop+`<div class="req lk">Level ${c.lk}</div>`;
  const parts=[['coin',q[1]],['wood',q[2]],['ore',q[3]]].filter(x=>x[1]>0).map(([t,v])=>`<span class="${v>(r[t]|0)?'no':''}"><img src="${IC[t]}" alt="${t}">${nf(v)}</span>`).join('')||'Free';
  return pop+`<div class="req cost ${c.ok?'ok':'no'}">${parts}</div>`}
-function draw(){if(cur==='expand')return drawExp();const all=builds[cur]||[],np=Math.max(1,Math.ceil(all.length/8));pg=Math.min(pg,np-1);const list=all.slice(pg*8,pg*8+8);let h='';for(let i=0;i<8;i++){const b=list[i],s=`left:${X[i%4]}%;top:${Y[i>>2]}%`;h+=b?`<div class="ab card${b[8]?' soon':''}" style="${s}" tabindex="0" data-k="${b[0]}" data-n="${b[1]}"><h3>${b[1]}</h3><div class="pic" style="--g:${FP[b[2]]*.8}cqw"><img src="img/${b[7]||'b-'+b[0]+'.png'}" style="--w:${(b[3]*FP[b[2]]).toFixed(2)}cqw;--ax:${b[4]};--ay:${b[5]};--ar:${b[6]}" alt="${b[1]}"></div>${b[8]?'<div class="req">Coming soon</div>':reqHtml(b[0])}</div>`:`<div class="ab card empty" style="${s}"></div>`}C.innerHTML=h;
+const byLv=l=>{const q=k=>(RQ&&RQ.q[k])||[0,0];return l.slice().sort((a,b)=>(q(a[0])[0]-q(b[0])[0])||(q(a[0])[1]-q(b[0])[1]))};
+function draw(){if(FARM)return drawFarm();if(cur==='expand')return drawExp();const all=byLv(builds[cur]||[]),np=Math.max(1,Math.ceil(all.length/8));pg=Math.min(pg,np-1);const list=all.slice(pg*8,pg*8+8);let h='';for(let i=0;i<8;i++){const b=list[i],s=`left:${X[i%4]}%;top:${Y[i>>2]}%`;h+=b?`<div class="ab card${b[8]?' soon':''}" style="${s}" tabindex="0" data-k="${b[0]}" data-n="${b[1]}"><h3>${b[1]}</h3><div class="pic" style="--g:${FP[b[2]]*.8}cqw"><img src="img/${b[7]||'b-'+b[0]+'.png'}" style="--w:${(b[3]*FP[b[2]]).toFixed(2)}cqw;--ax:${b[4]};--ay:${b[5]};--ar:${b[6]}" alt="${b[1]}"></div>${b[8]?'<div class="req">Coming soon</div>':reqHtml(b[0])}</div>`:`<div class="ab card empty" style="${s}"></div>`}C.innerHTML=h;
  document.getElementById('pl').hidden=document.getElementById('pr').hidden=np<2;PG.textContent=np>1?(pg+1)+' / '+np:''}
 function pop(el){el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce')}
 function spark(card){const r=card.getBoundingClientRect(),m=document.getElementById('m').getBoundingClientRect();for(let i=0;i<10;i++){const s=document.createElement('i');s.className='sp';const a=i/10*6.28;s.style.left=(r.left-m.left+r.width/2)+'px';s.style.top=(r.top-m.top+r.height*.5)+'px';s.style.setProperty('--x',Math.cos(a)*r.width*.55+'px');s.style.setProperty('--y',Math.sin(a)*r.width*.55+'px');document.getElementById('m').append(s);setTimeout(()=>s.remove(),650)}}
 T.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;T.querySelector('.on').classList.remove('on');b.classList.add('on');cur=b.dataset.k;pg=0;L.textContent=tabs.find(t=>t[0]===cur)[1];place();pop(b.querySelector('img'));draw()});
-C.addEventListener('click',e=>{const c=e.target.closest('.card:not(.empty)');if(!c)return;
+C.addEventListener('click',e=>{const f=e.target.closest('.fc');if(f&&FARM){const c=FARM.crops.find(q=>q[0]===f.dataset.c);if(!c)return;const why=FARM.lv<c[2]?c[1]+' opens at level '+c[2]:(FARM.coin<c[3]?'Not enough coins: you need '+nf(c[3])+', you have '+nf(FARM.coin):'');
+  if(why){say(why);f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');return}press(f);if(parent!==window)parent.postMessage({bm:'plant',c:c[0]},'*');return}
+ const c=e.target.closest('.card:not(.empty)');if(!c)return;
  if(c.dataset.x){if(!EXP||!EXP.pk){say('Tap a dark plot next to your land to open it');return}if(EXP.ch<EXP.cn){say('Not enough coins: you need '+nf(EXP.cn)+', you have '+nf(EXP.ch));c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return}if(EXP.have<EXP.need){say('Not enough permits: you need '+EXP.need+', you have '+EXP.have);c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return}press(c);parent.postMessage({bm:'open',pk:EXP.pk},'*');return}press(c);
  if(!c.classList.contains('soon')){const ck=chk(c.dataset.k);if(!ck.ok){say(ck.why);c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return}}
  if(parent!==window&&!c.classList.contains('soon')){const k=c.dataset.k,n=c.dataset.n;parent.postMessage({bm:'place',it:k,nm:n},'*')}});
 // his words Dec 27: no star sparkles on pick, a quick press, and the pick goes through at once
 function press(c){c.classList.remove('press');void c.offsetWidth;c.classList.add('press')}
-for(const [id,d] of [['pl',-1],['pr',1]])document.getElementById(id).onclick=e=>{e.stopPropagation();const np=Math.ceil((builds[cur]||[]).length/8);pg=(pg+d+np)%np;draw()};
+for(const [id,d] of [['pl',-1],['pr',1]])document.getElementById(id).onclick=e=>{e.stopPropagation();const np=FARM?Math.ceil(FARM.crops.length/4):Math.ceil((builds[cur]||[]).length/8);pg=(pg+d+np)%np;draw()};
 C.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 if(parent!==window){document.body.classList.add('in');const X=document.getElementById('x');X.hidden=false;X.onclick=()=>parent.postMessage({bm:'close'},'*');addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage({bm:'close'},'*')});document.addEventListener('click',e=>{if(e.target===document.body)parent.postMessage({bm:'close'},'*')})}
 function tabTo(k){const b=T.querySelector('.tab[data-k="'+k+'"]');if(!b)return;T.querySelector('.on').classList.remove('on');b.classList.add('on');cur=k;pg=0;L.textContent=tabs.find(t=>t[0]===cur)[1];place()}
-addEventListener('message',e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.bm==='res'){RQ={q:d.q||{},r:d.r||{},pop:d.pop|0,all:d.all|0,cap:d.cap|0};if(cur!=='expand')draw();return}if(d.bm==='expand'){EXP={pk:String(d.pk),need:d.need|0,have:d.have|0,cn:d.cn|0,ch:d.ch|0};tabTo('expand');draw()}else if(d.bm==='reset'){EXP={need:d.need|0,have:d.have|0,cn:d.cn|0,ch:d.ch|0};if(cur==='expand')draw()}});
+addEventListener('message',e=>{const d=e.data;if(!d||e.source!==parent)return;if(d.bm==='res'){RQ={q:d.q||{},r:d.r||{},pop:d.pop|0,all:d.all|0,cap:d.cap|0};if(!FARM&&cur!=='expand')draw();return}if(d.bm==='farm'){FARM={lv:d.lv|0,coin:d.coin|0,crops:Array.isArray(d.crops)?d.crops:[]};pg=0;farmMode(true);drawFarm();return}if(FARM&&(d.bm==='expand'||d.bm==='reset')){FARM=null;farmMode(false);pg=0;if(d.bm==='reset')draw()}if(d.bm==='expand'){EXP={pk:String(d.pk),need:d.need|0,have:d.have|0,cn:d.cn|0,ch:d.ch|0};tabTo('expand');draw()}else if(d.bm==='reset'){EXP={need:d.need|0,have:d.have|0,cn:d.cn|0,ch:d.ch|0};if(cur==='expand')draw()}});
 draw();new ResizeObserver(place).observe(document.getElementById('m'));
 }
 </script>
