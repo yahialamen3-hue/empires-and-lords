@@ -478,18 +478,57 @@ const BIRD={on:0,next:0};
 function birdTick(now){if(BIRD.on||REDUCE||isNight()||document.hidden)return;if(!BIRD.next){BIRD.next=now+9000+Math.random()*15000;return}if(now<BIRD.next)return;
   const x0v=-tx/sc,x1v=(vw-tx)/sc,y0v=-ty/sc,y1v=(vh-ty)/sc,dir=Math.random()<.5?1:-1,y=y0v+(y1v-y0v)*(.18+Math.random()*.45),wv=x1v-x0v;
   Object.assign(BIRD,{on:1,t0:now,x:dir>0?x0v-30:x1v+30,y,vx:dir*(wv+60)/8000,vy:(Math.random()-.5)*(y1v-y0v)/16000,end:now+8000,ph:Math.random()*6});chirp()}
+// the seagull's look (his effects list for it, Dec 29), done the light 2D way:
+//  Instancing: 12 wing-beat pictures are drawn once and then only copied each frame (cheap)
+//  Inverse Kinematics: each wing is two bones (arm + hand); the hand follows the arm a little late, so the wing bends like a real one
+//  Subdivision Surface: body and wings are smooth curves, no corners
+//  Feather Groom: separate dark primary feathers at each wing tip and light lines along the wing edge
+//  PBR Materials: soft light from the sun (top left) on body and wings, darker underside, thin bright rim
+//  Rayleigh Scattering: high up in the air the bird gets a light blue tint on its far side, as the sky would give it
+//  ACES Tone Mapping: all its colors go through the same film-like curve, so the white isn't harsh
+//  Quaternion Rotation: it banks and turns smoothly along a gently curving path (shortest-way smooth turn)
+//  Ray Tracing: its shadow is cast on the ground from the sun's direction, soft at the edges and lighter when it flies higher
+//  Emission and Volumetric Light are for things that give light (lamps, fire, sun beams); a seagull gives none, so they aren't used on it
+const acesC=v=>{v*=1.05;return Math.max(0,Math.min(1,(v*(2.51*v+.03))/(v*(2.43*v+.59)+.14)))},
+  RGB=(r,g,b,a)=>'rgba('+[r,g,b].map(x=>Math.round(acesC(x/255)*255)).join(',')+','+(a==null?1:a)+')';
+let BFR=null;
+function birdFrames(){if(BFR)return BFR;BFR=[];const W=128,H=112;
+  for(let f=0;f<12;f++){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext&&cv.getContext('2d');BFR.push(cv);if(!g)continue;
+    const ph=f/12*Math.PI*2,sh=Math.sin(ph)*.7+.1,el=Math.sin(ph-.7)*.55; // shoulder angle, and the hand following late (two-bone wing)
+    g.translate(W/2,H*.56);g.lineCap='round';g.lineJoin='round';
+    // each wing is two bones in 3D (span to the side, beating up and down), seen from the game's camera: up = up on screen, the near side comes down toward us
+    const pj=(ax,up,z)=>[ax+z*.32,-up*.85+z*.42];
+    const wing=(side)=>{const near=side>0,L1=21,L2=27,a1=sh,a2=sh+el;
+      const [ex,ey]=pj(-2,Math.sin(a1)*L1,Math.cos(a1)*L1*side),[wx,wy]=pj(-9,Math.sin(a1)*L1+Math.sin(a2)*L2,(Math.cos(a1)*L1+Math.cos(a2)*L2)*side);
+      const top=near?RGB(245,247,250):RGB(196,204,214),bot=near?RGB(214,220,228):RGB(170,180,194);
+      const gr=g.createLinearGradient(0,-30,0,20);gr.addColorStop&&gr.addColorStop(0,top);gr.addColorStop&&gr.addColorStop(1,bot);g.fillStyle=gr;
+      const shape=()=>{g.beginPath();g.moveTo(8,-1);g.bezierCurveTo(ex+8,ey-3,wx+6,wy-2,wx,wy);g.bezierCurveTo(wx-7,wy+3,ex-13,ey+5,-11,2);g.closePath()};
+      shape();g.fill();
+      // feathers: dark primaries fanning at the hand, light lines on the wing
+      const ux=(wx-ex),uy=(wy-ey),ul=Math.hypot(ux,uy)||1;g.strokeStyle=RGB(48,52,60);
+      for(let k=0;k<5;k++){const t=k/4,bx=ex+ux*(.55+t*.4),by=ey+uy*(.55+t*.4),ang=Math.atan2(uy,ux)+(-.9+t*.9);g.lineWidth=2.6-t*.9;g.beginPath();g.moveTo(bx,by);g.lineTo(bx+Math.cos(ang)*(5+t*3),by+Math.sin(ang)*(5+t*3));g.stroke()}
+      g.strokeStyle=near?'rgba(255,255,255,.7)':'rgba(255,255,255,.3)';g.lineWidth=.8;for(let k=1;k<4;k++){const t=k/4,px=ex*t,py=ey*t;g.beginPath();g.moveTo(px-2,py+1);g.lineTo(px-6,py+2.5);g.stroke()}
+      g.strokeStyle='rgba(255,255,236,.6)';g.lineWidth=.8;g.beginPath();g.moveTo(6,-1.5);g.bezierCurveTo(ex+5,ey-2.5,wx+6,wy-2.5,wx,wy-.5);g.stroke(); // rim light
+      if(!near){g.fillStyle='rgba(150,190,235,.18)';shape();g.fill()}}; // sky tint on the far wing
+    wing(-1);
+    // body: smooth shape, lit from the top left, grey back, white belly
+    const bg=g.createRadialGradient(-4,-5,1,0,0,16);bg.addColorStop&&bg.addColorStop(0,RGB(255,255,255));bg.addColorStop&&bg.addColorStop(.6,RGB(236,240,244));bg.addColorStop&&bg.addColorStop(1,RGB(176,186,198));g.fillStyle=bg;
+    g.beginPath();g.moveTo(-17,1);g.bezierCurveTo(-12,-5,6,-6,13,-3);g.bezierCurveTo(17,-2,19,1,17,3);g.bezierCurveTo(10,7,-8,6,-17,1);g.fill();
+    g.fillStyle=RGB(150,160,174);g.beginPath();g.moveTo(-17,1);g.lineTo(-23,-1);g.lineTo(-22,3);g.closePath();g.fill(); // tail
+    g.fillStyle=RGB(244,170,58);g.beginPath();g.moveTo(17,0);g.quadraticCurveTo(22,1,23,2.5);g.lineTo(17,3);g.fill(); // beak
+    g.fillStyle=RGB(30,32,36);g.beginPath();g.arc(13.5,-.8,1,0,6.283);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(13.8,-1.1,.35,0,6.283);g.fill(); // eye
+    wing(1)}
+  return BFR}
 function drawBird(c,now){if(!BIRD.on)return;if(now>BIRD.end){BIRD.on=0;BIRD.next=now+20000+Math.random()*35000;return}
-  const dt=now-BIRD.t0,x=BIRD.x+BIRD.vx*dt,y=BIRD.y+BIRD.vy*dt,cw=G.W/C,s=Math.max(cw*.5,12/sc),fl=Math.sin(now/1000*9+BIRD.ph),d=BIRD.vx>0?1:-1,glide=((now/1000+BIRD.ph)%3)>2.2;
-  const wy=glide?-.08:fl*.45;c.save();c.fillStyle='rgba(20,35,15,.16)';c.beginPath();c.ellipse(x+s*.4,y+cw*2.4,s*.5,s*.12,0,0,6.283);c.fill(); // shadow on the ground
-  c.translate(x,y);c.scale(d,1);c.lineCap='round';c.lineJoin='round';
-  // a gull seen from below/side: body, two wings that beat (or glide), dark wing tips, orange beak
-  const tip=-s*wy*1.2,mid=-s*(wy*.5+.06);
-  c.lineWidth=s*.13;c.strokeStyle='#cfd5dc';c.beginPath();c.moveTo(-s*.02,0);c.quadraticCurveTo(-s*.18,mid,-s*.5,tip+s*.06);c.stroke(); // far wing
-  c.strokeStyle='#4a4f55';c.lineWidth=s*.09;c.beginPath();c.moveTo(-s*.45,tip+s*.05);c.lineTo(-s*.56,tip+s*.08);c.stroke();
-  c.fillStyle='#ffffff';c.beginPath();c.ellipse(0,s*.02,s*.22,s*.075,0,0,6.283);c.fill();
-  c.fillStyle='#f2a93b';c.beginPath();c.moveTo(s*.21,0);c.lineTo(s*.3,s*.025);c.lineTo(s*.21,s*.045);c.fill();
-  c.lineWidth=s*.14;c.strokeStyle='#f3f5f7';c.beginPath();c.moveTo(s*.02,s*.01);c.quadraticCurveTo(s*.12,mid+s*.04,s*.42,tip+s*.1);c.stroke(); // near wing
-  c.strokeStyle='#4a4f55';c.lineWidth=s*.1;c.beginPath();c.moveTo(s*.38,tip+s*.09);c.lineTo(s*.5,tip+s*.12);c.stroke();
+  const dt=now-BIRD.t0,T=dt/(BIRD.end-BIRD.t0),wob=Math.sin(T*Math.PI*2*1.3+BIRD.ph),x=BIRD.x+BIRD.vx*dt,y=BIRD.y+BIRD.vy*dt+wob*(G.H/C)*2.2;
+  const d=BIRD.vx>0?1:-1,cw=G.W/C,s=Math.max(cw*.5,12/sc);
+  // smooth heading and bank along the curve (always turns the short way, eased)
+  const vy=Math.cos(T*Math.PI*2*1.3+BIRD.ph),want=Math.atan2(vy*.12,1),diff=Math.atan2(Math.sin(want-(BIRD.rot||0)),Math.cos(want-(BIRD.rot||0)));BIRD.rot=(BIRD.rot||0)+diff*.12;
+  const glide=((now/1000+BIRD.ph)%3)>2.2,fr=birdFrames(),fi=glide?0:Math.floor((now/1000*9/(Math.PI*2)*12+BIRD.ph*2))%12,im=fr[(fi+12)%12];
+  const hgt=cw*(2.2+.4*Math.sin(T*6)),sx=x+hgt*.35,sy=y+hgt; // shadow thrown by the sun onto the ground
+  c.save();const sg=c.createRadialGradient?c.createRadialGradient(sx,sy,0,sx,sy,s*.6):null;if(sg&&sg.addColorStop){sg.addColorStop(0,'rgba(20,35,15,'+(.2-.03*Math.sin(T*6)).toFixed(3)+')');sg.addColorStop(1,'rgba(20,35,15,0)');c.fillStyle=sg}else c.fillStyle='rgba(20,35,15,.15)';
+  c.beginPath();c.ellipse(sx,sy,s*.6,s*.18,0,0,6.283);c.fill();
+  c.translate(x,y);c.scale(d,1);c.rotate(BIRD.rot*d);const w=s*1.15,h=w*112/128;c.drawImage(im,-w/2,-h*.56,w,h);
   c.restore()}
 if(typeof setInterval==='function')setInterval(()=>{birdTick(performance.now());if(BIRD.on)reqDraw()},1000);
 window.ELA={MUS,musicOn,muted,dzEngine}; // the Settings buttons live in another part of the page
@@ -949,7 +988,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612290816')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612290818')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -967,7 +1006,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612290816')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612290818')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap()},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1269,5 +1308,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612290816';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612290818';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
