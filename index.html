@@ -510,24 +510,19 @@ function dzEngine(on){try{on=on&&!muted()&&AC&&AC.state==='running';
     l.connect(lg);lg.connect(o.frequency);o.connect(f);o2.connect(f);f.connect(g);g.connect(a.destination);o.start();o2.start();l.start();g.gain.setTargetAtTime(.05,a.currentTime,.12);ENG={o,o2,l,g}}
   else if(!on&&ENG){const e=ENG;ENG=null;e.g.gain.setTargetAtTime(0,AC.currentTime,.1);setTimeout(()=>{try{e.o.stop();e.o2.stop();e.l.stop()}catch(_){}},600)}
   if(ENG)ENG.o.frequency.setTargetAtTime(44+(DZ.sp||0)*5,AC.currentTime,.15)}catch(e){}}
-// his ask (Dec 29): music for the whole island. A calm loop written here: soft chords, a light marimba-like tune and the sea in the background
-const MUS={on:false,next:0,step:0,bus:null,tm:0,sea:null};
-const NOTE=m=>440*Math.pow(2,(m-69)/12),CHD=[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,67]],TUNE=[72,74,76,79,81,84];
-function musVoice(type,f,t,dur,vol,att,cut){const a=AC,o=a.createOscillator(),g=a.createGain(),fl=a.createBiquadFilter();o.type=type;o.frequency.value=f;fl.type='lowpass';fl.frequency.value=cut||1800;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(fl);fl.connect(g);g.connect(MUS.bus);o.start(t);o.stop(t+dur+.05)}
-function musTick(){if(!MUS.on||!AC)return;let r=MUS.step*.6180339;while(MUS.next<AC.currentTime+1.5){const t=MUS.next,bar=Math.floor(MUS.step/8),bt=MUS.step%8,ch=CHD[bar%4];
-    if(bt===0)for(const m of ch)musVoice('triangle',NOTE(m-12),t,4.4,.045,1.4,900);
-    if(bt===0||bt===4)musVoice('sine',NOTE(ch[0]-24+(bt?7:0)),t,1.9,.12,.02,400);
-    r=(r+.6180339)%1;if(bt%2===0?r<.62:r<.25){const m=r<.4?TUNE[(MUS.step*3+bar)%TUNE.length]:ch[(MUS.step+bar)%4]+12;musVoice('sine',NOTE(m),t,1.1,.07,.005,3000);musVoice('sine',NOTE(m)*4,t,.25,.012,.003,6000)}
-    MUS.step++;MUS.next+=.5}
-  MUS.tm=setTimeout(musTick,350)}
-MUS.start=()=>{if(MUS.on||muted()||!musicOn()||REDUCE===2)return;const a=acGet();if(!a||a.state!=='running')return;MUS.on=true;
-  MUS.bus=a.createGain();MUS.bus.gain.value=0;MUS.bus.connect(a.destination);MUS.bus.gain.setTargetAtTime(.5,a.currentTime,1.5);
-  try{const n=a.sampleRate*4|0,bf=a.createBuffer(1,n,a.sampleRate),d=bf.getChannelData(0);let v=0;for(let i=0;i<n;i++){v=v*.985+(Math.random()*2-1)*.06;d[i]=v}
-    const src=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();src.buffer=bf;src.loop=true;fl.type='lowpass';fl.frequency.value=700;g.gain.value=.22;l.frequency.value=.11;lg.gain.value=.16;
-    l.connect(lg);lg.connect(g.gain);src.connect(fl);fl.connect(g);g.connect(MUS.bus);src.start();l.start();MUS.sea=[src,l]}catch(e){}
-  MUS.next=a.currentTime+.2;musTick()};
-MUS.stop=()=>{if(!MUS.on)return;MUS.on=false;clearTimeout(MUS.tm);const b=MUS.bus,sea=MUS.sea;MUS.bus=null;MUS.sea=null;try{b.gain.setTargetAtTime(0,AC.currentTime,.3);setTimeout(()=>{try{sea&&sea.forEach(x=>x.stop());b.disconnect()}catch(_){}},1500)}catch(e){}};
+// his music (Dec 29 22:37, "ضيفها موسيقى فى اللعبة وتتكرر"): his own edited track, made into a seamless loop (the silence at the start is cut,
+// the quiet end runs into the start under a short fade), played on repeat with the phone's audio. It loads only after the first touch,
+// follows the Sound and Music switches, pauses when the game leaves the screen and goes on from the same spot when it comes back.
+const MUS={on:false,bus:null,src:null,buf:null,ld:null,t0:0,pos:0};
+const MUS_LEN=4305736/44100; // loop length in seconds
+function musLoad(a){if(MUS.buf)return Promise.resolve(MUS.buf);if(!MUS.ld)MUS.ld=fetch('music/island.m4a').then(r=>{if(!r.ok)throw new Error('music '+r.status);return r.arrayBuffer()})
+  .then(b=>new Promise((ok,no)=>{const p=a.decodeAudioData(b,ok,no);if(p&&p.then)p.then(ok,no)})).then(bf=>MUS.buf=bf,e=>{MUS.ld=null;throw e});return MUS.ld}
+MUS.start=()=>{if(MUS.on||muted()||!musicOn()||REDUCE===2||typeof fetch!=='function')return;const a=acGet();if(!a||a.state!=='running')return;MUS.on=true;
+  const bus=a.createGain();bus.gain.value=0;bus.connect(a.destination);MUS.bus=bus;
+  musLoad(a).then(bf=>{if(!MUS.on||MUS.bus!==bus)return;const s=a.createBufferSource(),L=bf.duration>=MUS_LEN-.01?MUS_LEN:bf.duration;s.buffer=bf;s.loop=true;s.loopStart=0;s.loopEnd=L;
+    s.connect(bus);const off=(MUS.pos||0)%L;s.start(0,off);MUS.t0=a.currentTime-off;MUS.src=s;bus.gain.setTargetAtTime(.5,a.currentTime,.5)}).catch(()=>{if(MUS.bus===bus){MUS.on=false;MUS.bus=null}})};
+MUS.stop=()=>{if(!MUS.on)return;MUS.on=false;const b=MUS.bus,s=MUS.src;MUS.bus=null;MUS.src=null;
+  try{if(s&&AC)MUS.pos=(AC.currentTime-MUS.t0)%(s.loopEnd||MUS_LEN);b.gain.setTargetAtTime(0,AC.currentTime,.12);setTimeout(()=>{try{s&&s.stop();b.disconnect()}catch(_){}},500)}catch(e){}};
 // phones only allow sound after a touch: the first touch on the game starts the music
 const sndWake=()=>{if(muted()||MUS.on)return;const a=acGet();if(!a)return;if(a.state==='running')MUS.start();else if(a.resume)a.resume().then(()=>MUS.start(),()=>{})};
 if(typeof addEventListener==='function')for(const ev of ['pointerdown','touchend','click'])addEventListener(ev,sndWake,true);
@@ -1074,7 +1069,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612290844')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612292240')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -1092,7 +1087,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612290844')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612292240')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap(),one:Object.keys(ONE).filter(k=>st.blocks.some(b=>b.it===k))},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1396,5 +1391,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612290844';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612292240';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
