@@ -902,8 +902,14 @@ const POP0=100; // E&A startingPopulationCap
 const built=b=>b.bs===undefined&&!BUILD.has(b.ci+','+b.cj);
 const popNow=()=>st.blocks.reduce((a,b)=>a+(BQ[b.it]&&built(b)?BQ[b.it][5]:0),0),popAll=ex=>st.blocks.reduce((a,b)=>a+(BQ[b.it]&&b!==ex?BQ[b.it][5]:0),0),popCap=()=>POP0+st.blocks.reduce((a,b)=>a+(BQ[b.it]&&built(b)?BQ[b.it][6]:0),0);
 function popShow(){const e=document.getElementById('hpop');if(e)e.textContent=fmtN(popNow())+'/'+fmtN(popCap())}
-function canBuild(it,ex){const q=BQ[it];if(!q)return '';if(RES.lv<q[0])return 'Opens at level '+q[0];const c={coin:q[1],wood:q[2],ore:q[3]};for(const t in c)if(c[t]>(RES[t]|0))return 'Not enough '+t+': you need '+fmtN(c[t])+', you have '+fmtN(RES[t]|0);
+function canBuild(it,ex){const q=BQ[it];if(!q)return '';if(ONE[it]&&st.blocks.some(b=>b.it===it&&b!==ex))return 'You can build only one, and it is already on your island';if(RES.lv<q[0])return 'Opens at level '+q[0];const c={coin:q[1],wood:q[2],ore:q[3]};for(const t in c)if(c[t]>(RES[t]|0))return 'Not enough '+t+': you need '+fmtN(c[t])+', you have '+fmtN(RES[t]|0);
   if(q[4]>popNow())return 'Needs '+fmtN(q[4])+' population, you have '+fmtN(popNow());if(q[5]&&popAll(ex)+q[5]>popCap())return 'Population limit '+fmtN(popCap())+': build a government building to raise it';return ''}
+// E&A Town Hall (his rule: exactly like E&A): its clearing stage takes 500 wood and its building stage 2500 coins, paid on the tap that starts that stage
+const STAGEC={palace:[{wood:500},{coin:2500},null]};
+function stageCost(b,bt){const L=STAGEC[b.it];return L&&!(bt.k|0)?L[Math.min(2,bt.s)]:null}
+function stageShort(c){for(const t in c)if(c[t]>(RES[t]|0))return 'Not enough '+t+': you need '+fmtN(c[t])+', you have '+fmtN(RES[t]|0);return ''}
+// only one of these can stand on the island (E&A: one Town Hall)
+const ONE={palace:1};
 function payBuild(it){const q=BQ[it];if(!q)return;RES.coin-=q[1];RES.wood-=q[2];RES.ore-=q[3]} // E&A $PurchaseXP 1
 // E&A building each of ours stands for (my choice): Small Island Hut, Small Stilt House, Small Bungalow, Small Cottage, Small Brick House, Island Hut;
 // Barracks 01 (garage), Barracks 02 (checkpoint), Hangar 01, Drydocks 01 (shipyard), Small Farm, Market, Lumbermill/Oil Derrick/Ore Mine 01-03, Town Hall (palace)
@@ -1006,7 +1012,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612290823')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612290829')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -1024,8 +1030,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612290823')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
-function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap()},'*')}catch(_){}}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612290829')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap(),one:Object.keys(ONE).filter(k=>st.blocks.some(b=>b.it===k))},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
 let expK=null,bmfReady=false;bmf.addEventListener&&bmf.addEventListener('load',()=>{bmfReady=true;if(farmB&&!bmv.hidden)farmSend();else if(expK&&!bmv.hidden)expSend()});
@@ -1095,7 +1101,7 @@ function tap(sx,sy){
   if(tool)return place(u,v);
   if(mode){const ci=Math.floor(((u+v)/2+.5)*C),cj=Math.floor(((v-u)/2+.5)*C);return modeTap(ci,cj)}
   {const ci=Math.floor(((u+v)/2+.5)*C),cj=Math.floor(((v-u)/2+.5)*C),sb=st.blocks.find(b=>!b.hid&&BUILD.has(b.ci+','+b.cj)&&covers(b,ci,cj));
-   if(sb){const bt=BUILD.get(sb.ci+','+sb.cj);if(bt.w){dzJob(sb,bt);drawSea();return}if(!bt.f){if(!useEn())return;dzJob(sb,bt);drawSea()}return}} // each build step: 1 energy on the tap; its 1 XP comes when the stage finishes (E&A)
+   if(sb){const bt=BUILD.get(sb.ci+','+sb.cj);if(bt.w){dzJob(sb,bt);drawSea();return}if(!bt.f){const sc=stageCost(sb,bt),why=sc&&stageShort(sc);if(why){toast(why);return}if(!useEn())return;if(sc){for(const t in sc)RES[t]-=sc[t];saveRes();showRes()}dzJob(sb,bt);drawSea()}return}} // each build step: 1 energy on the tap; its 1 XP comes when the stage finishes (E&A)
   if(isOpen(k)){const ci=Math.floor(((u+v)/2+.5)*C),cj=Math.floor(((v-u)/2+.5)*C),n=objAt.get(ci+','+cj);
     {const cb=st.blocks.find(b=>!b.hid&&covers(b,ci,cj)&&(b.tr||bubKind(b)&&bubKind(b)!=='zz'));if(cb&&collect(cb)!==false)return}
     {const pb=st.blocks.find(b=>!b.hid&&b.bs===undefined&&!BUILD.has(b.ci+','+b.cj)&&covers(b,ci,cj)&&(PROD[b.it]||FARMS[b.it]));
@@ -1326,5 +1332,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612290823';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612290829';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
