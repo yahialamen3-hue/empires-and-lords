@@ -52,6 +52,11 @@ body.nt #cv,body.nt #sea{filter:saturate(1.1) contrast(1.4)}
 .bb.tmr i{position:static;display:block;width:auto;height:auto;min-width:calc(var(--s)*1.7);padding:3px 8px 3px calc(var(--s)*.62);border-radius:8px;background:linear-gradient(#ffe97a,#ffc72a 50%,#e89a0c);border:2.5px solid #5a2e00;box-shadow:inset 0 2px 0 #fff6b8,inset 0 -2px 0 #c77a00,0 2px 0 #5a2e00,0 3px 6px rgba(0,0,0,.35);color:#fff;-webkit-text-stroke:calc(var(--s)*.06) #5a2e00;paint-order:stroke fill;text-shadow:0 1px 0 #5a2e00;font:900 calc(var(--s)*.44)/1.2 "Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;animation:none;font-variant-numeric:tabular-nums;text-align:center;position:relative}
 .bb.tmr i::before{content:'';position:absolute;left:5px;top:50%;width:calc(var(--s)*.38);height:calc(var(--s)*.38);transform:translateY(-50%);border-radius:50%;background:#fff;border:2px solid #4a2600;box-sizing:border-box;background-image:linear-gradient(#4a2600,#4a2600),linear-gradient(#4a2600,#4a2600);background-size:2px 38%,30% 2px;background-position:50% 18%,62% 52%;background-repeat:no-repeat}
 .bb.tmr i::after{display:none}
+/* his ask (Dec 29): the gold timer pops in and shrinks away, instead of appearing and vanishing at once */
+.bb.tmr i{transform-origin:50% 100%;animation:tmIn .3s cubic-bezier(.2,1.6,.45,1) both}
+.bb.tmr.out{pointer-events:none}.bb.tmr.out i{animation:tmOut .18s ease-in forwards}
+@keyframes tmIn{0%{transform:scale(.2);opacity:0}60%{opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes tmOut{0%{transform:scale(1);opacity:1}100%{transform:scale(.3);opacity:0}}
 .fly{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;pointer-events:none;transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .3s;z-index:3}
 .fly.go{transition:transform .6s cubic-bezier(.5,0,.8,.6)}
 .fly img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
@@ -762,11 +767,23 @@ function fxWorkers(c,now){const T=now/1000,hh=FXF*.2;
   one(WK[0],FXF*.3,FXF*.11+Math.max(0,Math.sin(T*4))*FXF*.015,Math.sin(T*4)*.05,1); // digging
   const ph=(T*.35)%2,go=ph<1,u=go?ph:2-ph; // carrying wood back and forth in front
   one(WK[2],-FXF*.12+u*FXF*.3,FXF*.22-Math.abs(Math.sin(T*8))*FXF*.012,0,!go)}
+// his ask (Dec 29): small workers busy on every building site, at every stage (his own construction workers, same on every building)
+//  stage 1 (ground): one digs, one pushes the wheelbarrow; stage 2 (frame): one carries wood, one hammers; stage 3 (walls): one hammers, one reads the plans, one runs with the toolbox
+function siteWorkers(c,stg,now,h){const T=now/1000+h*1.7,hh=FXF*.16;if(!WK.every(w=>w.im.complete&&w.im.naturalWidth))return;
+  const one=(w,x,y,rot,fl,sy)=>{const k=hh/w.h;c.save();c.translate(x,y);if(rot)c.rotate(rot);c.scale(fl?-k:k,k*(sy||1));c.drawImage(w.im,-w.w/2,-w.h);c.restore()};
+  const walk=(sp,x0,x1)=>{const ph=(T*sp)%2,go=ph<1,u=go?ph:2-ph,e=u*u*(3-2*u);return [x0+(x1-x0)*e,!go]};
+  if(stg===0){const d=Math.max(0,Math.sin(T*4));one(WK[0],FXF*.12,FXF*.09+d*FXF*.012,Math.sin(T*4)*.07,1,1-d*.04);
+    const [x,back]=walk(.22,-FXF*.24,FXF*.0);one(WK[1],x,FXF*.13-Math.abs(Math.sin(T*7))*FXF*.006,0,back)}
+  else if(stg===1){const [x,back]=walk(.3,-FXF*.2,FXF*.12);one(WK[2],x,FXF*.15-Math.abs(Math.sin(T*8))*FXF*.01,0,back);
+    one(WK[3],FXF*.2,FXF*.1,Math.sin(T*9)*.08,1)}
+  else{one(WK[3],-FXF*.22,FXF*.11,Math.sin(T*9)*.08,0);one(WK[4],FXF*.22,FXF*.1,Math.sin(T*1.3)*.04,Math.sin(T*.4)>.3);
+    const [x,back]=walk(.38,-FXF*.08,FXF*.14);one(WK[5],x,FXF*.17-Math.abs(Math.sin(T*10))*FXF*.012,0,back)}}
 function fxBuilding(c,b,t,dt,now){const s=SPR[b.it],n=b.n,[X,Y]=P((b.ci+n/2)/C-.5,(b.cj+bm(b)/2)/C-.5),q=n*G.W/C/FXF,f=fxOf(b),key=b.ci+','+b.cj,bt=BUILD.get(key);
   c.save();c.translate(X,Y);c.scale(q,q);
   if(bt===undefined&&FARMS[b.it])fxFarm(c,b,t,now);
   if(bt!==undefined){const g=STG[Math.min(2,bt.s)],sg=FXF/g.fr;
     if(g.im.complete&&g.im.naturalWidth)c.drawImage((bt.w||bt.f)?blueImg(g.im):g.im,-FXF/2-g.fl*sg,FXF/4-g.fb*sg,g.w*sg,g.h*sg); // his words: the tapped site turns blue while the bulldozer comes and builds
+    siteWorkers(c,Math.min(2,bt.s),now,(b.ci*7+b.cj*13)%10);
     let fr=0;if(bt.f){fr=Math.min(1,(now-bt.f)/1000/FILL_S);f.dt=(f.dt||0)+dt;if(f.dt>.35){f.dt=0;fxPuff(f.pa,3)}}
     // the blue bar over the site: empty while it waits, fills while the workers build
     if(bt.f){const bw=FXF*.62,bh=FXF*.075,by=-FXF*.62;c.fillStyle='rgba(20,30,50,.75)';c.beginPath();c.roundRect?c.roundRect(-bw/2-3,by-3,bw+6,bh+6,bh):c.rect(-bw/2-3,by-3,bw+6,bh+6);c.fill();
@@ -839,7 +856,7 @@ function syncBub(){const box=document.getElementById('bub'),cwp=G.W/C,seen=new S
   const show=sc*cwp>=6;
   for(const b of st.blocks){const s=sprOf(b),k=s&&bubKind(b),key=b.ci+','+b.cj;if(!k||!show)continue;seen.add(key);
     let e=bubEl[key];
-    if(!e||e.dataset.k!==k){if(e)e.remove();e=bubEl[key]=document.createElement('div');e.className='bb';e.dataset.k=k;e.tabIndex=0;e.setAttribute('role','button');
+    if(!e||e.dataset.k!==k){if(e)bubGone(e);e=bubEl[key]=document.createElement('div');e.className='bb';e.dataset.k=k;e.tabIndex=0;e.setAttribute('role','button');
       e.setAttribute('aria-label',k==='zz'?'Idle: start training':'Collect '+k);
       if(k==='tm'){e.classList.add('tmr');e._i=document.createElement('i');e.appendChild(e._i);e.setAttribute('aria-label','Time left')}
       else if(k==='trn'){e.classList.add('trn');const ii=document.createElement('i'),im=document.createElement('img');im.src='menu/'+b.tr.img;im.alt='';e._u=document.createElement('u');ii.appendChild(im);ii.appendChild(e._u);e.appendChild(ii);e.setAttribute('aria-label','Training '+b.tr.nm)}
@@ -856,8 +873,9 @@ function syncBub(){const box=document.getElementById('bub'),cwp=G.W/C,seen=new S
     // his ask: coin and Zz about a third of the building's width, growing and shrinking with the zoom like the buildings
     const size=k==='tm'?Math.max(28,Math.round(w*sc*.42)):k==='zz'?Math.max(8,Math.round(w*sc*.2)):Math.max(9,Math.round(w*sc/3)),tf=`translate(${Math.round(x*sc+tx)}px,${Math.round((y0+h*(k==='zz'?.2:.12))*sc+ty)}px) translate(-50%,-100%)`;
     if(e._s!==size){e._s=size;e.style.setProperty('--s',size+'px')}if(e._t!==tf){e._t=tf;e.style.transform=tf}}
-  for(const key in bubEl)if(!seen.has(key)&&!bubEl[key].classList.contains('pop')){bubEl[key].remove();delete bubEl[key]}
+  for(const key in bubEl)if(!seen.has(key)&&!bubEl[key].classList.contains('pop')){bubGone(bubEl[key]);delete bubEl[key]}
   syncDrops()}
+function bubGone(e){if(e.dataset.k==='tm'&&!REDUCE&&typeof setTimeout==='function'){e.classList.add('out');setTimeout(()=>e.remove(),200)}else e.remove()}
 const TIMER_SHOW=4000;
 const fmtD=sec=>{const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);return d?(d+'d'+(h?' '+h+'h':'')):h?(h+'h'+(m?' '+m+'m':'')):m+'m'};
 const fmtT=ms=>{const t=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
@@ -870,7 +888,7 @@ const PROD={house:[180,{coin:10,xp:1}],house1_stone:[180,{coin:10,xp:1}],house2_
  sawmill:[300,{wood:10,xp:1},100],wood1_yard:[300,{wood:10,xp:1},100],wood2_sawmill:[900,{wood:58,xp:1},500],wood3_warehouse:[3600,{wood:94,xp:1},750],
  oil1_pumpjack:[300,{oil:10,xp:1},100],oil2_pumphouse:[900,{oil:58,xp:1},500],oil3_derrick:[3600,{oil:94,xp:1},750],
  ore1_crusher:[300,{ore:1,xp:1},100],ore2_factory:[900,{ore:6,xp:1},500],ore3_refinery:[3600,{ore:10,xp:1},750],
- palace:[86400,{coin:100,xp:1}]}; // Parliament: 100 coins of taxes a day
+ palace:[86400,{coin:1000,xp:1}]}; // his words (Dec 29): the palace works like E&A's first government building, the Town Hall: 1000 coins of taxes a day, +1 XP
 // E&A cost and needs of each building: [level, coins, wood, ore, population it needs, population it gives (houses), population limit it adds]
 // levels: E&A opens its farms, mills, derricks, mines, Market and Barracks at level 1 and holds them back by population only; the Drydocks and Hangar open with
 // their first unit in E&A's missions, so the shipyard takes E&A's first ship level (ship05, 5) and the hangar its first plane in our Hangar menu (7)
@@ -879,7 +897,7 @@ const BQ={house:[1,0,10,0,0,10,0],house1_stone:[1,0,10,0,0,10,0],house2_brick:[3
  garage:[1,200,20,0,0,0,0],checkpoint:[1,4000,400,15,700,0,0],hangar:[7,400,40,0,325,0,0],shipyard:[5,300,30,0,150,0,0],dock:[1,0,0,0,0,0,0],
  farm1_barn:[1,0,10,0,0,0,0],market1:[1,1000,100,5,250,0,0],sawmill:[1,200,0,0,50,0,0],wood1_yard:[1,200,0,0,50,0,0],wood2_sawmill:[1,8750,25,30,600,0,0],wood3_warehouse:[1,15750,50,45,2250,0,0],
  oil1_pumpjack:[1,250,25,0,100,0,0],oil2_pumphouse:[1,2000,200,10,500,0,0],oil3_derrick:[1,13500,1350,40,1800,0,0],ore1_crusher:[1,300,30,0,200,0,0],ore2_factory:[1,12000,1200,35,1600,0,0],ore3_refinery:[1,26750,2675,65,4000,0,0],
- palace:[2,1000,100,0,0,0,100]};
+ palace:[1,500,80,0,1,0,100]}; // Town Hall: level 1, 500 coins + 80 wood, needs 1 population, +100 population limit
 const POP0=100; // E&A startingPopulationCap
 const built=b=>b.bs===undefined&&!BUILD.has(b.ci+','+b.cj);
 const popNow=()=>st.blocks.reduce((a,b)=>a+(BQ[b.it]&&built(b)?BQ[b.it][5]:0),0),popAll=ex=>st.blocks.reduce((a,b)=>a+(BQ[b.it]&&b!==ex?BQ[b.it][5]:0),0),popCap=()=>POP0+st.blocks.reduce((a,b)=>a+(BQ[b.it]&&built(b)?BQ[b.it][6]:0),0);
@@ -888,10 +906,10 @@ function canBuild(it,ex){const q=BQ[it];if(!q)return '';if(RES.lv<q[0])return 'O
   if(q[4]>popNow())return 'Needs '+fmtN(q[4])+' population, you have '+fmtN(popNow());if(q[5]&&popAll(ex)+q[5]>popCap())return 'Population limit '+fmtN(popCap())+': build a government building to raise it';return ''}
 function payBuild(it){const q=BQ[it];if(!q)return;RES.coin-=q[1];RES.wood-=q[2];RES.ore-=q[3]} // E&A $PurchaseXP 1
 // E&A building each of ours stands for (my choice): Small Island Hut, Small Stilt House, Small Bungalow, Small Cottage, Small Brick House, Island Hut;
-// Barracks 01 (garage), Barracks 02 (checkpoint), Hangar 01, Drydocks 01 (shipyard), Small Farm, Market, Lumbermill/Oil Derrick/Ore Mine 01-03, Parliament (palace)
+// Barracks 01 (garage), Barracks 02 (checkpoint), Hangar 01, Drydocks 01 (shipyard), Small Farm, Market, Lumbermill/Oil Derrick/Ore Mine 01-03, Town Hall (palace)
 const STEPS={house:[1,1,1],house1_stone:[1,1,1],house2_brick:[1,1,1],house3_dome:[1,1,1],house4_stilt:[1,2,2],house5_fence:[1,2,2],house6_tile:[1,2,2],
  garage:[1,1,1],checkpoint:[3,3,3],hangar:[1,1,1],shipyard:[1,1,1],farm1_barn:[1,1,1],market1:[2,2,2],sawmill:[1,1,1],wood1_yard:[1,1,1],wood2_sawmill:[2,2,2],wood3_warehouse:[3,3,3],
- oil1_pumpjack:[1,1,1],oil2_pumphouse:[2,2,2],oil3_derrick:[3,3,3],ore1_crusher:[1,1,1],ore2_factory:[2,2,2],ore3_refinery:[3,3,3],palace:[1,2,1]};
+ oil1_pumpjack:[1,1,1],oil2_pumphouse:[2,2,2],oil3_derrick:[3,3,3],ore1_crusher:[1,1,1],ore2_factory:[2,2,2],ore3_refinery:[3,3,3],palace:[1,1,1]};
 const stepsOf=b=>STEPS[b.it]||[1,1,1];
 function prodStart(b,free){const p=PROD[b.it];if(!p)return;const key=b.ci+','+b.cj;
   if(p[2]&&!free){if((RES.coin|0)<p[2]){b.idle=1;b.pt=8e15;bubT[key]=b.pt;toast('Not enough coins to start it: '+fmtN(p[2])+' needed');return false}RES.coin-=p[2];saveRes();showRes()}
@@ -988,7 +1006,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612290818')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612290823')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -1006,7 +1024,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612290818')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612290823')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap()},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1308,5 +1326,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612290818';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612290823';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
