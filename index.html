@@ -479,7 +479,7 @@ function birdTick(now){if(BIRD.on||REDUCE||isNight()||document.hidden)return;if(
   const x0v=-tx/sc,x1v=(vw-tx)/sc,y0v=-ty/sc,y1v=(vh-ty)/sc,dir=Math.random()<.5?1:-1,y=y0v+(y1v-y0v)*(.18+Math.random()*.45),wv=x1v-x0v;
   Object.assign(BIRD,{on:1,t0:now,x:dir>0?x0v-30:x1v+30,y,vx:dir*(wv+60)/8000,vy:(Math.random()-.5)*(y1v-y0v)/16000,end:now+8000,ph:Math.random()*6});chirp()}
 function drawBird(c,now){if(!BIRD.on)return;if(now>BIRD.end){BIRD.on=0;BIRD.next=now+20000+Math.random()*35000;return}
-  const dt=now-BIRD.t0,x=BIRD.x+BIRD.vx*dt,y=BIRD.y+BIRD.vy*dt,cw=G.W/C,s=Math.max(cw*1.1,26/sc),fl=Math.sin(now/1000*9+BIRD.ph),d=BIRD.vx>0?1:-1,glide=((now/1000+BIRD.ph)%3)>2.2;
+  const dt=now-BIRD.t0,x=BIRD.x+BIRD.vx*dt,y=BIRD.y+BIRD.vy*dt,cw=G.W/C,s=Math.max(cw*.5,12/sc),fl=Math.sin(now/1000*9+BIRD.ph),d=BIRD.vx>0?1:-1,glide=((now/1000+BIRD.ph)%3)>2.2;
   const wy=glide?-.08:fl*.45;c.save();c.fillStyle='rgba(20,35,15,.16)';c.beginPath();c.ellipse(x+s*.4,y+cw*2.4,s*.5,s*.12,0,0,6.283);c.fill(); // shadow on the ground
   c.translate(x,y);c.scale(d,1);c.lineCap='round';c.lineJoin='round';
   // a gull seen from below/side: body, two wings that beat (or glide), dark wing tips, orange beak
@@ -949,7 +949,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612290812')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612290816')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -967,7 +967,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612290812')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612290816')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap()},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1269,5 +1269,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612290812';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612290816';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
