@@ -368,7 +368,19 @@ function aniNext(a,now){const cl=a.q.cl,r=Math.random(),R=a.q.big?3:2.5;a.t0=now
       if(!aniPath(a,tx,ty))continue;const dx=tx-a.x,dy=ty-a.y,sx=dx-dy,sy=dx+dy;a.s='Walk';a.tx=tx;a.ty=ty;a.sx=a.x;a.sy=a.y;a.v=sy>=0?'f':'b';a.fl=sy>=0?sx>0:sx<0;a.d=Math.hypot(dx,dy)/ANI_SPD(a.q)*1000;return}
     a.s='Idle';a.v='f';a.d=1500+Math.random()*2500;return}
   const c=(r<.9||!cl.Jump)?'Gesture':'Jump';a.s=c;a.v='f';a.d=cl[c].v.f[1]/cl[c].fps*1000}
-let aniT=0;function aniStep(now){let ch=false;for(const a of ANI){if(now-a.t0>=a.d){aniNext(a,now);ch=true}if(a.s==='Walk'){const e=Math.min(1,(now-a.t0)/a.d);a.x=a.sx+(a.tx-a.sx)*e;a.y=a.sy+(a.ty-a.sy)*e}}if(ch)aniCells();aniT=now}
+// footprints in the snow (his words "مكان أقدامهم"): penguins small feet, the bear paws, seals and walrus a dragged trail; each fades out after a few seconds, at most 260 at a time
+const PRINTS=[],PR_LIFE=7000,PR_MAX=260;
+const prKind=q=>q.name.startsWith('Polar')?'paw':(q.name.startsWith('Seal')||q.name.startsWith('Walrus'))?'drag':'foot';
+function aniPrint(a,now){const kd=prKind(a.q),gap=kd==='paw'?.3:kd==='drag'?.12:.14;const d=Math.hypot(a.x-(a.lx??a.x),a.y-(a.ly??a.y));a.pd=(a.pd||0)+d;a.lx=a.x;a.ly=a.y;
+  if(a.pd<gap)return;a.pd=0;a.side=-(a.side||1);const dx=a.tx-a.sx,dy=a.ty-a.sy;PRINTS.push({x:a.x,y:a.y,t:now,k:kd,big:a.q.big,ang:Math.atan2((dx+dy)*G.H/2/.55,(dx-dy)*G.W/2),sd:a.side});if(PRINTS.length>PR_MAX)PRINTS.splice(0,PRINTS.length-PR_MAX)}
+function drawPrints(c,now,x0v,x1v,y0v,y1v){for(let i=PRINTS.length-1;i>=0;i--)if(now-PRINTS[i].t>PR_LIFE)PRINTS.splice(i,1);
+  for(const p of PRINTS){const e=(now-p.t)/PR_LIFE,al=(e<.6?1:(1-e)/.4)*(p.k==='drag'?.16:.3);if(al<=0)continue;const [x,y]=P(p.x/C-.5,p.y/C-.5);if(x<x0v||x>x1v||y<y0v||y>y1v)continue;
+    c.save();c.translate(x,y);c.scale(1,.55);c.rotate(p.ang);c.fillStyle='rgba(70,88,120,'+al.toFixed(3)+')';
+    if(p.k==='drag'){const w=p.big?4.2:2.6;c.beginPath();c.ellipse(0,0,2.2,w,0,0,6.283);c.fill()}
+    else if(p.k==='paw'){const o=p.sd*2.2;c.beginPath();c.ellipse(0,o,1.5,1.1,0,0,6.283);c.fill();for(let t=-1;t<=1;t++){c.beginPath();c.arc(1.7,o+t*.8,.38,0,6.283);c.fill()}}
+    else{const o=p.sd*.9;for(const t of[-.5,0,.5]){c.save();c.translate(0,o);c.rotate(t);c.fillRect(0,-.14,1.15,.28);c.restore()}}
+    c.restore()}}
+let aniT=0;function aniStep(now){let ch=false;for(const a of ANI){if(now-a.t0>=a.d){aniNext(a,now);ch=true;a.lx=a.x;a.ly=a.y}if(a.s==='Walk'){const e=Math.min(1,(now-a.t0)/a.d);a.x=a.sx+(a.tx-a.sx)*e;a.y=a.sy+(a.ty-a.sy)*e;aniPrint(a,now)}}if(ch)aniCells();aniT=now}
 ANI.forEach(a=>{a.d=Math.random()*4000});aniCells();
 const aniAl=(cx,cy)=>{const pl=plots.get(Math.floor(cx/C)+','+Math.floor(cy/C));return !pl?.55:isOpen(pl.i+','+pl.j)?0:canOpen(pl)?.36:.5};
 function drawAnis(c,now,x0v,x1v,y0v,y1v){let vis=0;const L=[];for(const a of ANI){const [x,y]=P(a.x/C-.5,a.y/C-.5);if(x<x0v||x>x1v||y<y0v||y>y1v)continue;vis++;L.push([a,x,y])}
@@ -930,7 +942,7 @@ function drawSea(){const w=cv.width,h=cv.height;if(sea.width!==w||sea.height!==h
     // trees and stumps in front of it stay in front (only inside its box)
     const bb=DZ.bb;sx.save();sx.beginPath();sx.rect(bb[0],bb[1],bb[2],bb[3]);sx.clip();
     for(const [k,f,o] of drawTrees(sx).sort((p,q)=>p[0]-q[0]))if(o&&k-1e6>dd+.05&&dzNear({ci:o[0],cj:o[1],n:big(o)?2:1,m:big(o)?2:1}))f();sx.restore()}
-  if(anV){if(!REDUCE)aniStep(now);drawAnis(sx,now,x0v,x1v,y0v,y1v)}
+  if(anV){if(!REDUCE)aniStep(now);drawPrints(sx,now,x0v,x1v,y0v,y1v);drawAnis(sx,now,x0v,x1v,y0v,y1v)}
   for(const b of ships.sort((p,q)=>(p.ci+p.cj)-(q.ci+q.cj)))shipAt(sx,b,t,1);
   for(let i=POOFS.length-1;i>=0;i--){const q=POOFS[i],e=(now-q.t)/650;if(e>=1){POOFS.splice(i,1);continue}
     for(let k=0;k<9;k++){const a=k/9*6.283+q.x,d=q.r*(.2+.9*e);sx.fillStyle=`rgba(235,225,205,${.75*(1-e)})`;sx.beginPath();sx.arc(q.x+Math.cos(a)*d,q.y-q.r*.3+Math.sin(a)*d*.5-e*q.r*.3,q.r*(.22+.25*e),0,6.283);sx.fill()}}
@@ -1136,7 +1148,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612301438')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612301448')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -1154,7 +1166,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612301438')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612301448')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap(),one:Object.keys(ONE).filter(k=>st.blocks.some(b=>b.it===k)),pz:Object.fromEntries(Object.keys(PRIZE).filter(k=>!(st.won&&st.won[k])).map(k=>[k,'Island '+PRIZE[k].isl]))},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1505,5 +1517,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612301438';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612301448';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
