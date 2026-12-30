@@ -1197,7 +1197,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612301919')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612301921')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -1215,7 +1215,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612301919')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612301921')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap(),one:Object.keys(ONE).filter(k=>st.blocks.some(b=>b.it===k)),pz:Object.fromEntries(Object.keys(PRIZE).filter(k=>!(st.won&&st.won[k])).map(k=>[k,'Island '+PRIZE[k].isl]))},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1511,7 +1511,7 @@ function applyNight(){NLV=nightLv();const n=isNight(),e1=document.getElementById
 {const tb=document.getElementById('r_tod');if(tb){const up=()=>{const v=TOD(),em=tb.querySelector&&tb.querySelector('em'),k=v==='day'?'Day':v==='night'?'Night':'Auto';if(em){em.dataset.t=k;em.textContent=window.TR?window.TR(k):k}};up();tb.onclick=e=>{e.stopPropagation();const v=TOD(),n=v==='day'?'night':v==='night'?'auto':'day';try{localStorage.setItem('el-tod',n)}catch(_){}up();applyNight();reqDraw()}}}
 {const w=document.getElementById('warp'),bl=document.getElementById('btl'),bf=document.getElementById('btlf'),wl=document.getElementById('war_land'),bx=document.getElementById('btlx');
  // his words (Dec 30) "اعطيني قائمة الحرب" / "اعطيني حرب برية": the globe opens the war menu, Land battle opens the land battle screen full size, ✕ goes back to the island
- if(wl)wl.onclick=e=>{e.stopPropagation();w.hidden=true;bf.src='battle/land.html?v='+(window.APPV||'1');bl.hidden=false;try{MUS.stop()}catch(_){}};
+ if(wl)wl.onclick=e=>{e.stopPropagation();w.hidden=true;bf.src='battle/land.html?fresh=1&v='+(window.APPV||'1'); // fresh: the phone's older offline copy answered this page with the island itself (his 19:19 'the same thing repeats' in the installed app), so the battle page always comes from the internetbl.hidden=false;try{MUS.stop()}catch(_){}};
  const back=()=>{bl.hidden=true;bf.src='about:blank';try{if(AC&&AC.state==='running')MUS.start()}catch(_){}};
  if(bx)bx.onclick=e=>{e.stopPropagation();back()};
  // the battle's own Back button (bottom bar) brings him back to the island; the extra ✕ is hidden so it doesn't cover the battle's own ✕
@@ -1562,7 +1562,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
  const put=async(ks,u)=>{const r=await fetch(u+(u.includes('?')?'&':'?')+'fresh='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const b=await r.blob(),ty=r.headers.get('Content-Type')||'text/html; charset=utf-8';
    const names=(await caches.keys()).filter(n=>n.startsWith('el-'));for(const n of names){const c=await caches.open(n);for(const k of ks)await c.put(k,new Response(b,{headers:{'Content-Type':ty}}))}return b};
  const apply=async()=>{try{const b=await put(['./','index.html',location.pathname],'index.html');const t=await b.text();if(!/window\.APPV='\w+'/.test(t))return false;
-   await Promise.all([put(['menu/index.html'],'menu/index.html').catch(()=>{}),put(['build/index.html'],'build/index.html').catch(()=>{})]);
+   await Promise.all([put(['menu/index.html'],'menu/index.html').catch(()=>{}),put(['build/index.html'],'build/index.html').catch(()=>{}),put(['battle/land.html'],'battle/land.html').catch(()=>{})]);
    try{const r=await navigator.serviceWorker.getRegistration();r&&r.update().catch(()=>{})}catch(_){}return true}catch(e){return false}};
  let busy=0;const go=async()=>{ub.textContent='…';if(await apply())setTimeout(()=>location.reload(),150);else{ub.textContent='⟳ Update ready · tap';toast('Could not update now, try again later')}};
  const auto=async()=>{if(!V()||!SW()||busy||!ub.hidden||Date.now()-(auto.t||0)<6e4)return;auto.t=Date.now();busy=1;try{if(await chk()){if(!touched&&Date.now()-T0<12000){toast('Updating…');await go()}else ub.hidden=false}}finally{busy=0}};
@@ -1576,5 +1576,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612301919';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612301921';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
