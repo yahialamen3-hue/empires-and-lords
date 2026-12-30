@@ -979,7 +979,8 @@ const POP0=100; // E&A startingPopulationCap
 const built=b=>b.bs===undefined&&!BUILD.has(b.ci+','+b.cj);
 const popNow=()=>st.blocks.reduce((a,b)=>a+(BQ[b.it]&&built(b)?BQ[b.it][5]:0),0),popAll=ex=>st.blocks.reduce((a,b)=>a+(BQ[b.it]&&b!==ex?BQ[b.it][5]:0),0),popCap=()=>POP0+st.blocks.reduce((a,b)=>a+(BQ[b.it]&&built(b)?BQ[b.it][6]:0),0);
 function popShow(){const e=document.getElementById('hpop');if(e)e.textContent=fmtN(popNow())+'/'+fmtN(popCap())}
-function canBuild(it,ex){const q=BQ[it];if(!q)return '';if(PRIZE[it]&&!(st.won&&st.won[it]))return 'Reach island '+PRIZE[it].isl+' to win the '+DECO[it]+' first';if(it==='golden_sphere'&&!st.libya)return 'The Golden Sphere opens when you finish the Libya mission';if(ONE[it]&&st.blocks.some(b=>b.it===it&&b!==ex))return 'You can build only one, and it is already on your island';if(RES.lv<q[0])return 'Opens at level '+q[0];const c={coin:q[1],wood:q[2],ore:q[3]};for(const t in c)if(c[t]>(RES[t]|0))return 'Not enough '+t+': you need '+fmtN(c[t])+', you have '+fmtN(RES[t]|0);
+const SOON={heli_tower:1,parking_lot:1,prison_camp:1,golden_sphere:1}; /* his ask (Dec 30): the other new buildings are locked for now */
+function canBuild(it,ex){const q=BQ[it];if(!q)return '';if(SOON[it])return 'Coming soon';if(PRIZE[it]&&!(st.won&&st.won[it]))return 'Reach island '+PRIZE[it].isl+' to win the '+DECO[it]+' first';if(it==='golden_sphere'&&!st.libya)return 'The Golden Sphere opens when you finish the Libya mission';if(ONE[it]&&st.blocks.some(b=>b.it===it&&b!==ex))return 'You can build only one, and it is already on your island';if(RES.lv<q[0])return 'Opens at level '+q[0];const c={coin:q[1],wood:q[2],ore:q[3]};for(const t in c)if(c[t]>(RES[t]|0))return 'Not enough '+t+': you need '+fmtN(c[t])+', you have '+fmtN(RES[t]|0);
   if(q[4]>popNow())return 'Needs '+fmtN(q[4])+' population, you have '+fmtN(popNow());if(q[5]&&popAll(ex)+q[5]>popCap())return 'Population limit '+fmtN(popCap())+': build a government building to raise it';return ''}
 // E&A Town Hall (his rule: exactly like E&A): its clearing stage takes 500 wood and its building stage 2500 coins, paid on the tap that starts that stage
 const STAGEC={palace:[{wood:500},{coin:2500},null]};
@@ -1068,7 +1069,7 @@ function syncDrops(){const box=document.getElementById('bub'),cwp=G.W/C,size=Mat
 function collect(b){const key=b.ci+','+b.cj,k=bubKind(b);if(k==='tm'&&!b.tr)return timerTap(b);
   if(b.tr&&Date.now()<b.tr.end)return timerTap(b);
   if(k==='rdy'&&unitTy(b.tr)){const u=b.tr.u,nm=b.tr.nm,t=unitTy(b.tr),h=holdFree(t); // his rule: a helicopter waits in its building until a pad or tower has room; tanks and artillery wait for a parking lot
-    if(!h){toast(t==='heli'?nm+' is ready: build a helipad for it, every helicopter needs a free pad':nm+' is ready: build a parking lot for it, tanks and artillery park there');return true}
+    if(!h){toast(t==='heli'?nm+' is ready: every helicopter needs a free Helipad. Build one from Build › Decorations':nm+' is ready: build a parking lot for it, tanks and artillery park there');return true}
     (h.u=h.u||[]).push({u,nm});delete b.tr;bubT[key]=0;st.army=st.army||{};st.army[u]=(st.army[u]||0)+1;dropOut(h,{xp:2},false);save();syncBub();draw();toast(nm+' parked on the '+HOLD[h.it].nm);return true}
   if(k==='rdy'){const u=b.tr.u,nm=b.tr.nm;if(!SPR[u]){delete b.tr;bubT[key]=0}
     if(SPR[u]){unitPick=b;startPlace(u,nm);ghostNear(b);return true}else{st.army=st.army||{};st.army[u]=(st.army[u]||0)+1;toast(nm+' ready ('+st.army[u]+' in your army)')}
@@ -1080,7 +1081,7 @@ function startTrain(b,d){const c={coin:+d.coins||0,oil:+d.oil||0,ore:+d.ore||0};
   for(const k in c)if(RES[k]<c[k])return toast('Not enough '+(k==='coin'?'coins':k));
   for(const k in c)RES[k]-=c[k];showRes();saveRes();
   const key=b.ci+','+b.cj;b.tr={t0:Date.now(),u:String(d.u),nm:String(d.nm||'Unit'),img:String(d.img||'').replace(/[^\w\/.\-]/g,''),end:Date.now()+Math.max(1,+d.tm||1)*60000*(unitTy({u:d.u,nm:d.nm})==='heli'&&hasBuilt('heli_tower')?.9:1)}; /* a helicopter tower trains helicopters 10% faster (test number) */bubT[key]=b.tr.end;
-  save();syncBub();drawGlow();b._sh=b.tr.end;syncBub();toast(b.tr.nm+': training, '+fmtT(b.tr.end-Date.now()))}
+  save();syncBub();drawGlow();b._sh=b.tr.end;syncBub();toast(b.tr.nm+': training, '+fmtT(b.tr.end-Date.now()));if(unitTy(b.tr)==='heli'&&!holdFree('heli'))setTimeout(()=>toast('Every helicopter needs a free Helipad to land. Build one from Build › Decorations'),2600)} /* his ask: tell the player a helicopter needs a helipad */
 function bubTap(key,k){const e=bubEl[key];if(!e||e.classList.contains('pop'))return;
   if(tool||mode||held){const b=st.blocks.find(q=>q.ci+','+q.cj===key);if(b&&tool===5){const [u,v]=cellUV(b.ci,b.cj);place(u,v)}return} // while placing, a tap on a sign only moves the piece there: no coins, no menu
   {const b=st.blocks.find(q=>q.ci+','+q.cj===key);if(b&&k==='tm'&&!b.tr)return void timerTap(b);if(b&&(k==='tm'||k==='trn'||k==='rdy'||k==='coin'||k==='wood'||k==='crop'))return void collect(b);if(b&&k==='zz'&&MENU[b.it])return openMenu(b)}
@@ -1092,7 +1093,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612300902')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612300907')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -1110,7 +1111,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612300902')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612300907')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap(),one:Object.keys(ONE).filter(k=>st.blocks.some(b=>b.it===k)),pz:Object.fromEntries(Object.keys(PRIZE).filter(k=>!(st.won&&st.won[k])).map(k=>[k,'Island '+PRIZE[k].isl]))},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1460,5 +1461,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612300902';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612300907';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
