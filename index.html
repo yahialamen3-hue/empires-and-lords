@@ -560,14 +560,16 @@ function drawTrees(c){const x0v=-tx/sc-60,x1v=(vw-tx)/sc+60,y0v=-ty/sc-60,y1v=(v
       if(sw){c.save();c.translate(x0+w/2,y0+h);c.rotate(sw);c.drawImage(ti,-w/2,-h,w,h);c.restore()}else c.drawImage(ti,x0,y0,w,h)},o])}
   return late}
 function chopBar(c,x,y,fr){const bw=10,bh=1.5;c.fillStyle='rgba(20,30,50,.75)';c.fillRect(x-bw/2-.5,y-.5,bw+1,bh+1);c.fillStyle='#e9f3ff';c.fillRect(x-bw/2,y,bw,bh);if(fr>0){c.fillStyle='#2f8fe8';c.fillRect(x-bw/2,y,bw*fr,bh)}}
-let AC=null;function chopSnd(at){try{if(localStorage.getItem('el-mute')==='1')return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=AC||new A();if(AC.state==='suspended')AC.resume();const t=AC.currentTime+at,r=AC.sampleRate,len=r*.13|0,bf=AC.createBuffer(1,len,r),d=bf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,5);
+let AC=null;function chopSnd(at){try{if(localStorage.getItem('el-mute')==='1')return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=AC||acNew(A);if(AC.state==='suspended')AC.resume();const t=AC.currentTime+at,r=AC.sampleRate,len=r*.13|0,bf=AC.createBuffer(1,len,r),d=bf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,5);
 
   const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=bf;f.type='bandpass';f.frequency.value=700+Math.random()*350;f.Q.value=1.4;g.gain.value=.9;n.connect(f);f.connect(g);g.connect(AC.destination);n.start(t);
   const o=AC.createOscillator(),og=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(75,t+.1);og.gain.setValueAtTime(.55,t);og.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(og);og.connect(AC.destination);o.start(t);o.stop(t+.15)}catch(e){}}
 // sounds made in code with the phone's own audio (no outside recordings, so nothing to license); all of them follow the Sound switch
 const muted=()=>{try{return localStorage.getItem('el-mute')==='1'}catch(e){return false}};
 const musicOn=()=>{try{return localStorage.getItem('el-music')!=='0'}catch(e){return true}};
-function acGet(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{AC=AC||new A();if(AC.state==='suspended'&&AC.resume)AC.resume()}catch(e){return null}return AC}
+// a bigger sound buffer ('playback') so busy frames on the phone don't make the music skip
+function acNew(A){try{return new A({latencyHint:'playback'})}catch(e){return new A()}}
+function acGet(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{AC=AC||acNew(A);if(AC.state==='suspended'&&AC.resume)AC.resume()}catch(e){return null}return AC}
 // his ask (Dec 29): a simple engine sound while the bulldozer drives, its pitch rising with the speed
 let ENG=null;
 function dzEngine(on){try{on=on&&!muted()&&AC&&AC.state==='running';
@@ -946,7 +948,9 @@ function drawSea(){const w=cv.width,h=cv.height;if(sea.width!==w||sea.height!==h
   for(const b of ships.sort((p,q)=>(p.ci+p.cj)-(q.ci+q.cj)))shipAt(sx,b,t,1);
   for(let i=POOFS.length-1;i>=0;i--){const q=POOFS[i],e=(now-q.t)/650;if(e>=1){POOFS.splice(i,1);continue}
     for(let k=0;k<9;k++){const a=k/9*6.283+q.x,d=q.r*(.2+.9*e);sx.fillStyle=`rgba(235,225,205,${.75*(1-e)})`;sx.beginPath();sx.arc(q.x+Math.cos(a)*d,q.y-q.r*.3+Math.sin(a)*d*.5-e*q.r*.3,q.r*(.22+.25*e),0,6.283);sx.fill()}}
-  if((!REDUCE||POOFS.length)&&!seaRaf&&typeof requestAnimationFrame==='function')seaRaf=requestAnimationFrame(()=>{seaRaf=0;drawSea()})}
+  // the moving layer redraws itself at most 30 times a second (iPhone screens ask for 120): animals, ships and timers look the same and the phone keeps time for the music; dust puffs and the bulldozer stay at full speed
+  if((!REDUCE||POOFS.length)&&!seaRaf&&typeof requestAnimationFrame==='function'){const go=()=>{const tn=typeof performance==='object'?performance.now():Date.now();if(tn-seaLast<31&&!POOFS.length&&!DZ.on){seaRaf=requestAnimationFrame(go);return}seaRaf=0;seaLast=tn;drawSea()};seaRaf=requestAnimationFrame(go)}}
+let seaLast=0;
 let farmB=null;
 function farmOpen(b){farmB=b;buildLoad();bmv.hidden=false;expK=null;farmSend()}
 function farmSend(){if(!bmfReady||!farmB)return;try{bmf.contentWindow.postMessage({bm:'farm',lv:RES.lv|0,coin:RES.coin|0,crops:CROPS},'*')}catch(_){}}
@@ -1148,7 +1152,7 @@ setInterval(syncBub,1000);
 const MENU={checkpoint:'Checkpoint',garage:'Garage',hangar:'Hangar'};let menuB=null;
 const ov=document.getElementById('ov'),ovf=document.getElementById('ovf');
 const frameGo=(f,u)=>{try{if(f.contentWindow&&f.contentWindow.location){f.contentWindow.location.replace(u);return}}catch(_){}f.src=u};
-let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612301448')};
+let menuOk=0;const menuLoad=()=>{if(menuOk)return;menuOk=1;ovf.onload=()=>{menuOk=2;if(menuB)menuShow()};frameGo(ovf,'menu/index.html?v=202612301450')};
 const menuShow=()=>{try{ovf.contentWindow.postMessage({open:menuB.it,res:{coins:RES.coin|0,oil:RES.oil|0,ore:RES.ore|0,lv:RES.lv|0}},'*')}catch(_){}};
 let menuIt=null;function openMenu(b){menuB=b;menuLoad();if(menuIt!==b.it){ovf.style.opacity='0';setTimeout(()=>{ovf.style.opacity=''},400)}menuIt=b.it;ov.hidden=false;if(menuOk===2)menuShow()} // hidden until the menu has switched to this building, so the last one never flashes
 function closeMenu(){ov.hidden=true;menuB=null}
@@ -1166,7 +1170,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeMenu()});
 // his bottom bar: Build opens his build menu; the other buttons only press for now
 const hud=document.getElementById('hud'),bmv=document.getElementById('bm'),bmf=document.getElementById('bmf');
 try{const n=(localStorage.getItem('el-name')||'').trim();if(n)document.getElementById('hnm').textContent=n.slice(0,18)+"'s Empire"}catch(e){}
-let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612301448')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
+let bmfOk=false;const buildLoad=()=>{if(!bmfOk){bmfOk=true;frameGo(bmf,'build/index.html?v=202612301450')}};function openBuild(){buildLoad();bmv.hidden=false;expK=null;farmB=null;if(bmfReady)expSend()}
 function resSend(){try{bmf.contentWindow.postMessage({bm:'res',q:BQ,r:{coin:RES.coin|0,wood:RES.wood|0,ore:RES.ore|0,lv:RES.lv|0},pop:popNow(),all:popAll(),cap:popCap(),one:Object.keys(ONE).filter(k=>st.blocks.some(b=>b.it===k)),pz:Object.fromEntries(Object.keys(PRIZE).filter(k=>!(st.won&&st.won[k])).map(k=>[k,'Island '+PRIZE[k].isl]))},'*')}catch(_){}}
 function closeBuild(){bmv.hidden=true;farmB=null}
 // land plots open with permits and coins, like emp (his words Dec 27): E&A's cost for the 1st, 2nd, 3rd ... plot bought
@@ -1517,5 +1521,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 
 </script>
 </div>
-<script>window.APPV='202612301448';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
+<script>window.APPV='202612301450';if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}</script>
 </body></html>
